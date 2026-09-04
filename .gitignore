@@ -1,0 +1,39 @@
+# =========================
+# macOS
+# =========================
+.DS_Store
+**/.DS_Store
+
+# =========================
+# STM32CubeIDE build folders
+# =========================
+Debug/
+Release/
+**/Debug/
+**/Release/
+
+# =========================
+# Compiler generated files
+# =========================
+*.o
+*.d
+*.su
+*.cyclo
+*.map
+*.elf
+*.bin
+*.hex
+*.list
+*.lst
+
+# =========================
+# Eclipse / CubeIDE workspace
+# =========================
+.metadata/
+
+# =========================
+# Temporary files
+# =========================
+*.tmp
+*.bak
+*~
