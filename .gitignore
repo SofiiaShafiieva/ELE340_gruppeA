@@ -30,6 +30,7 @@ Release/
 # Eclipse / CubeIDE workspace
 # =========================
 .metadata/
+.xml
 
 # =========================
 # Temporary files
