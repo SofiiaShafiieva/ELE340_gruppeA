@@ -50,8 +50,7 @@ Briefly describe the purpose of the test and what is being measured.
 Include the circuit diagram or provide a reference to an attached figure.
 
 **Figure X:** Circuit diagram used for the test.
-
-`./Pictures/demo.jpg`
+![Circuit Diagram](./Pictures/demo.jpg)
 
 ---
 
