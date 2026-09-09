@@ -48,6 +48,7 @@ Briefly describe the purpose of the test and what is being measured.
 ## Circuit Diagram
 
 Include the circuit diagram or provide a reference to an attached figure.
+This is a demo image!!!
 
 ![Circuit Diagram](./Pictures/demo.jpg)
 
