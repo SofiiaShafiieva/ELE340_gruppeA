@@ -21,6 +21,7 @@ void GPIO_oppstart(void);
 
 void SysTick_oppstart(void);
 void USART2_oppstart(void);
+void USART3_oppstart(void);
 void TIM_oppstart(void);
 void SPI1_oppstart(void);
 void SPI2_oppstart(void);
@@ -42,6 +43,7 @@ void maskinvare_init(void) {
 	aks_oppstart();
 	gyro_oppstart();
  	USART2_oppstart();
+ 	USART3_oppstart();
 	TIM_oppstart();
 	SysTick_oppstart();
 	avbrot_oppstart();

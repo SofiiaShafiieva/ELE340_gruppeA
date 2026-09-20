@@ -26,13 +26,14 @@
 //---------------------------------------
 #include <cmsis_boot/stm32f30x.h>
 #include <dekl_globale_variablar.h>
+#include"ModbusRTU.h"
 
 #include "stm32f3_discovery/stm32f3_discovery_lsm303dlhc.h"
 
 //---------------------------------------
 // Globale variablar
 //---------------------------------------
-
+ModbusRTU_t modbus;
 
 //---------------------------------------
 // Funksjonsprototypar
@@ -51,6 +52,9 @@ int8_t SPI2_SendByte_Sokkel1(int8_t data);
 int8_t SPI1_SendByte_gyro(int8_t data);
 int8_t les_gyrotemp(void);
 void vent_400nsek(void);
+void USART2_Interrupt_Init(void);
+void USART3_Interrupt_Init(void);
+
 
 //---------------------------------------
 // Funksjonsdeklarasjonar
@@ -60,6 +64,10 @@ int main(void)  {
     uint16_t a;
 
     maskinvare_init();
+    Modbus_init(&modbus,0x1,10);
+    USART2_Interrupt_Init();
+    USART3_Interrupt_Init();
+    NVIC_SetPendingIRQ(USART2_IRQn);
 
 	while(1) {
 
@@ -78,9 +86,9 @@ int main(void)  {
             data0 = diode_moenster;
             data1 = data0 >> 4;
 
-        	USART2_skriv('S');    //Viser at det er ei brytarmelding (S for svitsj)
-        	USART2_skriv((uint8_t)(hex2ascii_tabell[(data1 & 0x0F)]));   // Send MS Hex-siffer av ein tidsbyte
-        	USART2_skriv((uint8_t)(hex2ascii_tabell[(data0 & 0x0F)])); // Send LS Hex-siffer av ein tidsbyte
+//        	USART2_skriv('S');    //Viser at det er ei brytarmelding (S for svitsj)
+//        	USART2_skriv((uint8_t)(hex2ascii_tabell[(data1 & 0x0F)]));   // Send MS Hex-siffer av ein tidsbyte
+//        	USART2_skriv((uint8_t)(hex2ascii_tabell[(data0 & 0x0F)])); // Send LS Hex-siffer av ein tidsbyte
 
         	gyldig_trykk_av_USERbrytar = 0;
 
@@ -89,12 +97,12 @@ int main(void)  {
 
 	 // Her er hovudoppg�va til dette prosjektet, nemleg avlesing av 3D akselerasjonsdata og sending av dette
 	 // til PC.
-		if(send_maalingar_til_loggar)  {   // Viss brukaren har sett i gong logging ved � trykkja 'k' p�
-			                               // tastaturet.
-        	if(legg_til_meldingshovud)  {
-        		USART2_skriv((uint8_t) STX); // Meldingsstart aller f�rst
-        		legg_til_meldingshovud = 0;
-        	}
+  // Viss brukaren har sett i gong logging ved � trykkja 'k' p�
+//			                               // tastaturet.
+//        	if(legg_til_meldingshovud)  {
+//        		USART2_skriv((uint8_t) STX); // Meldingsstart aller f�rst
+//        		legg_til_meldingshovud = 0;
+//        	}
 
         	if(ny_maaling) { // Det skal utf�rast ny m�ling med 100Hz samplefrekvens (ordna i fila avbrotsmetodar)
 
@@ -118,30 +126,39 @@ int main(void)  {
 				a_zf_k = (a1*a_zf_k_1 + b1*a_z)/100; //Nedsamplingsfilter, sj� deklarasjonsfila
 				a_zf_k_1 = a_zf_k;
 
+
+			//	ModbusRTU_Slave_PCTask(&modbus);
 			 // Send kvar tiande m�ling
-				if(send_maaling) {
-
-                	samplenr++;                      // Oppdatering av tidsreferanse
-
-    		        USART2_send_tid8_og_data16x3(samplenr, (int16_t) a_xf_k, (int16_t) a_yf_k, (int16_t) a_zf_k);
-
-    		        send_maaling = 0; // Sendinga er n� utf�rt.
-                }
+//				if(send_maaling) {
+//
+//                	samplenr++;                      // Oppdatering av tidsreferanse
+//
+//    		        USART2_send_tid8_og_data16x3(samplenr, (int16_t) a_xf_k, (int16_t) a_yf_k, (int16_t) a_zf_k);
+//
+//    		        send_maaling = 0; // Sendinga er n� utf�rt.
+//                }
 
     		    ny_maaling = 0; // M�linga er n� utf�rt
 			 }
+        	ModbusRTU_Slave_PCTask(&modbus);
+        	if(modbus.holding_registers[MB_REG_MODE]==sensor_node){
+        		ModbusRTU_MasterTask(&modbus);
+        	}
+        	else if(modbus.holding_registers[MB_REG_MODE]==motor_node){
+        		ModbusRTUSlaveMotorTask(&modbus);
+        	}
 
-        }
-		else if(!send_maalingar_til_loggar) { // Her har brukaren trykt ein 's' på tastaturet, eller
+ //       }
+//		else if(!send_maalingar_til_loggar) { // Her har brukaren trykt ein 's' på tastaturet, eller
 											  // logginga har aldri blitt starta.
-			if(legg_til_meldingshale)  {
-			     USART2_skriv((uint8_t) ETX); // Meldingshale for å avslutta loggemeldingane etter stopping.
-			     legg_til_meldingshale = 0;
-			}
+//			if(legg_til_meldingshale)  {
+//			     USART2_skriv((uint8_t) ETX); // Meldingshale for å avslutta loggemeldingane etter stopping.
+//			     legg_til_meldingshale = 0;
+//			}
 		}
 
      }
-}
+
 
 
 

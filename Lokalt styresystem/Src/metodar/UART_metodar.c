@@ -148,6 +148,66 @@ void USART2_send_tid8_og_data16x3(uint8_t tid, int16_t loggeverdi1, int16_t logg
 // USART 2 brukes for kommunikasjon til PCen gjennom UART/USB FTDI-kretsen
 // på skjoldkortet.
 //----------------------------------------------------------------------------
+
+
+void USART3_oppstart(void)
+{
+  //Deklarasjon av initialiseringsstrukturane.
+    USART_InitTypeDef USART3_InitStructure;
+    USART_ClockInitTypeDef  USART3_ClockInitStructure;
+    RCC_APB1PeriphClockCmd(RCC_APB1Periph_USART3, ENABLE);
+
+    USART_ClockStructInit(&USART3_ClockInitStructure);
+    USART_ClockInit(USART3, &USART3_ClockInitStructure);
+
+    USART3_InitStructure.USART_BaudRate = 115200; //19200;//57600;//19200; //9600;
+    USART3_InitStructure.USART_WordLength = USART_WordLength_8b;
+    USART3_InitStructure.USART_StopBits = USART_StopBits_1;
+    USART3_InitStructure.USART_Parity =  USART_Parity_No ; //USART_Parity_Odd;
+    USART3_InitStructure.USART_Mode = USART_Mode_Rx | USART_Mode_Tx;
+    USART3_InitStructure.USART_HardwareFlowControl = USART_HardwareFlowControl_None;
+
+    //Legg inn konfigurasjonen i modulen
+    USART_Init(USART3, &USART3_InitStructure);
+
+    GPIO_InitTypeDef GPIO_InitStructure_UART3;
+
+ RCC_AHBPeriphClockCmd(RCC_AHBPeriph_GPIOB, ENABLE);
+
+  //Sett USART2 Tx (PA2) som AlternativFunksjon og "push-pull" (vanleg totempaale)
+    GPIO_InitStructure_UART3.GPIO_Pin = GPIO_Pin_10;
+    GPIO_InitStructure_UART3.GPIO_Mode  = GPIO_Mode_AF;
+    GPIO_InitStructure_UART3.GPIO_Speed = GPIO_Speed_Level_1;
+    GPIO_InitStructure_UART3.GPIO_OType = GPIO_OType_PP;
+
+    GPIO_Init(GPIOB, &GPIO_InitStructure_UART3);
+
+    GPIO_PinAFConfig(GPIOB, GPIO_PinSource10, GPIO_AF_7);// Sj? stm32f30x_gpio.h
+
+    GPIO_InitStructure_UART3.GPIO_Pin = GPIO_Pin_11;
+    GPIO_InitStructure_UART3.GPIO_Mode = GPIO_Mode_AF;
+    GPIO_InitStructure_UART3.GPIO_PuPd  = GPIO_PuPd_NOPULL;
+
+    GPIO_Init(GPIOB, &GPIO_InitStructure_UART3);
+
+   GPIO_PinAFConfig(GPIOB, GPIO_PinSource11, GPIO_AF_7);
+
+    USART_Cmd(USART3, ENABLE);
+
+}
+
+
+void USART3_skriv(uint8_t data)
+{
+    USART_SendData(USART3, (uint8_t) data); //Loop until the end of transmission
+    while(USART_GetFlagStatus(USART3, USART_FLAG_TC) == RESET)
+        {
+        ;
+        }
+
+}
+
+
 void USART2_oppstart(void)
 {
   //Deklarasjon av initialiseringsstrukturane.

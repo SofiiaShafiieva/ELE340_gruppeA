@@ -1,0 +1,81 @@
+/*
+ * ModbusRTU.h
+ *
+ *  Created on: Sep 17, 2026
+ *      Author: sofiiashafiieva
+ */
+#include<stdint.h>
+
+#ifndef MODBUSRTU_H_
+#define MODBUSRTU_H_
+
+#define MODBUS_REGISTERS 100 // Total number of registers we are defining,
+							//probably too many, possible to change in the future
+
+// General Modbus table:
+// 1 register is 16 bits
+// In defines are addresses to registers, so if, for example, you want to read uptime,
+// you need to read 2 registers beginning from address 1, MSB first
+
+
+// Some standard info
+#define MB_REG_SLAVE_ID 0
+#define MB_REG_UPTIME 1
+#define MB_REG_CRC_VERSION 3
+
+// Settings and commands
+#define MB_REG_MODE 10
+#define MB_REG_CMD  11
+
+//sensor data
+#define MB_REG_X_SENSOR_DATA 20
+#define MB_REG_Y_SENSOR_DATA 22
+#define MB_REG_Z_SENSOR_DATA 24
+
+// TODO: diagnostic registers and data
+
+// What Modbus structure will contain:
+// slave_id for communication with other MCU
+// slave_id for communication with PC
+// holding_registers (input/output), how many are defined by MODBUS_REGISTERS
+// so possible to imagine as a huge list in Python or an array
+
+typedef struct{
+	uint16_t slave_id;
+	uint8_t PC_slave_id;
+	uint16_t holding_registers[MODBUS_REGISTERS];
+}ModbusRTU_t;
+
+// Some basic operational modes,
+// guess it can be useful to have a possibility to change modes
+// while the program is running
+typedef enum{
+	motor_node=0,
+	sensor_node
+}ModbusMode_t;
+
+// Standard Modbus functions which I guess will be useful for us
+// Possible to add more from the protocol, but for now we can begin by implementing these
+
+typedef enum{
+	read_holding_registers=3,
+	read_input_registers=4,
+	write_single_holding_register=6,
+	write_multiple_holding_registers=16
+}ModbusFunctioun_t;
+
+
+void Modbus_init(ModbusRTU_t *modbus,uint16_t slave_id,uint8_t PC_slave_id);
+uint16_t GetCRC16(uint8_t *buffer,uint8_t len);
+void ModbusRTU_Send(uint16_t *buffer, uint16_t len);
+
+
+//void ModbusRTU_Receive(void);
+
+// Don’t need a receive function, will use EXTI interrupts (check startup_stm32f303vctx.s
+// for names of interrupts)
+// Don’t need to use SysTick the whole time then
+void ModbusRTU_MasterTask(ModbusRTU_t *modbus);
+void ModbusRTU_Slave_PCTask(ModbusRTU_t *modbus);
+void ModbusRTUSlaveMotorTask(ModbusRTU_t *modbus);
+#endif /* MODBUSRTU_H_ */
