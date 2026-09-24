@@ -39,6 +39,7 @@ volatile uint8_t rx_buf_sensor[256];
 volatile uint16_t rx_len_sensor=0;
 volatile uint16_t expected_len_sensor=0;
 volatile uint8_t modbus_packet_ready_sensor=0;
+extern volatile ModbusMode_t modbus_mode;
 //---------------------------------------
 // Funksjonsdeklarasjonar
 //---------------------------------------
@@ -209,6 +210,8 @@ void USART3_Interrupt_Init(void)
 
 void USART3_EXTI28_IRQHandler(void)
 {
+
+
 	uint8_t data;
 
 	if(!(USART3->ISR & USART_ISR_RXNE)){
@@ -267,7 +270,8 @@ void USART3_EXTI28_IRQHandler(void)
 	{
 		modbus_packet_ready_sensor=1;
 	}
-}
+ }
+
 
 
 

@@ -33,7 +33,7 @@
 //---------------------------------------
 // Globale variablar
 //---------------------------------------
-ModbusRTU_t modbus;
+volatile ModbusRTU_t modbus;
 
 //---------------------------------------
 // Funksjonsprototypar
@@ -65,6 +65,7 @@ int main(void)  {
 
     maskinvare_init();
     Modbus_init(&modbus,0x1,10);
+    modbus.holding_registers[MB_REG_MODE]=sensor_node;
     USART2_Interrupt_Init();
     USART3_Interrupt_Init();
     NVIC_SetPendingIRQ(USART2_IRQn);

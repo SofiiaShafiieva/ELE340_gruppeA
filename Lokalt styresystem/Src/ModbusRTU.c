@@ -26,6 +26,9 @@ extern volatile uint16_t expected_len_sensor;
 
 extern volatile uint32_t tick;
 uint32_t start_time=0;
+extern volatile ModbusRTU_t modbus;
+volatile ModbusMode_t modbus_mode=sensor_node;
+
 
 
 // Set flags to zero to allow the next interrupt handler
@@ -50,6 +53,7 @@ void Modbus_init(ModbusRTU_t *modbus,uint16_t slave_id,uint8_t PC_slave_id){
 	modbus->holding_registers[MB_REG_CRC_VERSION]=16;
 	modbus->holding_registers[MB_REG_MODE]=sensor_node;
 }
+
 // If need to write int32 or uint32 to registers, reminder: 1 register is 16 bits, so need
 // to write the value into 2 registers
 void WriteUint32ToRegisters(ModbusRTU_t *modbus,uint32_t value,uint16_t mb_register){
@@ -181,6 +185,7 @@ void ModbusRTU_MasterTask(ModbusRTU_t *modbus){
 	uint16_t start_address=20;
 	uint8_t quantity=6;
 	ModbusRTU_WriteMultipleRegisters(modbus,registers,start_address,quantity);
+	ModbusRTU_ReleaseRxSensor();
 }
 
 
@@ -191,6 +196,7 @@ void ModbusRTU_Slave_PCTask(ModbusRTU_t *modbus){
 	uint16_t start_address;
 	uint16_t quantity;
 	uint16_t crc;
+	modbus_mode=modbus->holding_registers[MB_REG_MODE];
 	// TODO: make a function to update all regs
 	// Updating data only if set to sensor node, if motor node is expecting data from sensor node
 	if(modbus->holding_registers[MB_REG_MODE]==sensor_node){
@@ -223,7 +229,9 @@ void ModbusRTU_Slave_PCTask(ModbusRTU_t *modbus){
 	}
 	if(!ModbusRTU_CheckCRC(rx_buf_pc,rx_len_pc)){
 		// TODO: slave_pack_lost counter
-		ModbusRTU_ReleaseRxPC();
+		ModbusRTU_ReleaseRxPC();// TODO: instead can check if data was sent correctly,
+							    // according to ModbusRTU protocol, slave should respond with
+		                        // the same start of the buffer
 		return;
 	}
 
@@ -333,31 +341,31 @@ void ModbusRTUSlaveMotorTask(ModbusRTU_t *modbus){
 			start_address=(rx_buf_sensor[2]<<8)|rx_buf_sensor[3];
 			uint16_t value=(rx_buf_sensor[4]<<8)|rx_buf_sensor[5];
 			modbus->holding_registers[start_address]=value;
-//			tx_buf[0]=modbus->PC_slave_id;
-//			tx_buf[1]=function;
-//			tx_buf[2]=rx_buf_pc[2];
-//			tx_buf[3]=rx_buf_pc[3];
-//			tx_buf[4]=rx_buf_pc[4];
-//			tx_buf[5]=rx_buf_pc[5];
-//			crc=GetCRC16(tx_buf,6);
-//			tx_buf[6]=crc&0xFF;
-//			tx_buf[7]=crc>>8;
-//			ModbusRTU_SlavePCSend(tx_buf,8);
+			tx_buf[0]=modbus->slave_id;
+			tx_buf[1]=function;
+			tx_buf[2]=rx_buf_pc[2];
+			tx_buf[3]=rx_buf_pc[3];
+			tx_buf[4]=rx_buf_pc[4];
+			tx_buf[5]=rx_buf_pc[5];
+			crc=GetCRC16(tx_buf,6);
+			tx_buf[6]=crc&0xFF;
+			tx_buf[7]=crc>>8;
+			ModbusRTU_SlaveSendMotor(tx_buf,8);
 		break;
 
 	case write_multiple_holding_registers:
 			start_address=(rx_buf_sensor[2]<<8)|rx_buf_sensor[3];
 			quantity=(rx_buf_sensor[4]<<8)|rx_buf_sensor[5];
-//			tx_buf[0]=modbus->PC_slave_id;
-//			tx_buf[1]=function;
-//			tx_buf[2]=rx_buf_pc[2];
-//			tx_buf[3]=rx_buf_pc[3];
-//			tx_buf[4]=rx_buf_pc[4];
-//			tx_buf[5]=rx_buf_pc[5];
-//			crc=GetCRC16(tx_buf,6);
-//			tx_buf[6]=crc&0xFF;
-//			tx_buf[7]=crc>>8;
-//			ModbusRTU_SlavePCSend(tx_buf,8);
+			tx_buf[0]=modbus->slave_id;
+			tx_buf[1]=function;
+			tx_buf[2]=rx_buf_pc[2];
+			tx_buf[3]=rx_buf_pc[3];
+			tx_buf[4]=rx_buf_pc[4];
+			tx_buf[5]=rx_buf_pc[5];
+			crc=GetCRC16(tx_buf,6);
+			tx_buf[6]=crc&0xFF;
+			tx_buf[7]=crc>>8;
+			ModbusRTU_SlaveSendMotor(tx_buf,8);
 			for(uint16_t i = 0; i < quantity; i++){
 				modbus->holding_registers[start_address + i] =((uint16_t)rx_buf_sensor[7 + i * 2] << 8)|rx_buf_sensor[8 + i * 2];
 			 }
