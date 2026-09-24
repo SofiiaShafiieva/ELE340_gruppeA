@@ -341,7 +341,7 @@ void ModbusRTUSlaveMotorTask(ModbusRTU_t *modbus){
 			start_address=(rx_buf_sensor[2]<<8)|rx_buf_sensor[3];
 			uint16_t value=(rx_buf_sensor[4]<<8)|rx_buf_sensor[5];
 			modbus->holding_registers[start_address]=value;
-			tx_buf[0]=modbus->slave_id;
+			tx_buf[0]=modbus->PC_slave_id;
 			tx_buf[1]=function;
 			tx_buf[2]=rx_buf_pc[2];
 			tx_buf[3]=rx_buf_pc[3];
@@ -356,7 +356,7 @@ void ModbusRTUSlaveMotorTask(ModbusRTU_t *modbus){
 	case write_multiple_holding_registers:
 			start_address=(rx_buf_sensor[2]<<8)|rx_buf_sensor[3];
 			quantity=(rx_buf_sensor[4]<<8)|rx_buf_sensor[5];
-			tx_buf[0]=modbus->slave_id;
+			tx_buf[0]=modbus->PC_slave_id;
 			tx_buf[1]=function;
 			tx_buf[2]=rx_buf_pc[2];
 			tx_buf[3]=rx_buf_pc[3];
