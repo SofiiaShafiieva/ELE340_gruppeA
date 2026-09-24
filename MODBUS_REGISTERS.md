@@ -16,7 +16,7 @@ Communication between nodes RS-422 (UART3) PB10-TX PB11-RX
 | Address | Name | Type |  Description |
 |---------|------|------|-------------|
 | 0 | MB_REG_SLAVE_ID | uint16 |  PC device ID | 
-| 1 | MB_REG_UPTIME| uint32 |  MCU uptime |
+| 1 | MB_REG_UPTIME| uint32 |  MCU uptime (ms) |
 | 3 | MB_REG_CRC_VERSION| uint16| CRC version |
 |  |                   |        |            |
 |  |                   |        |            |
