@@ -10,8 +10,6 @@ class DashboardPage(QWidget):
         title = QLabel("System Dashboard")
         title.setFont(QFont("Arial", 24, QFont.Weight.Bold))
         layout.addWidget(title)
-        
-        layout.addWidget(QLabel("Welcome back! Here is your quick data overview..."))
 
         graphics = pg.GraphicsLayoutWidget()
         plot_widget = pg.PlotWidget()

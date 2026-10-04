@@ -12,7 +12,7 @@ class MainWindow(QMainWindow):
         # Define window characteristics
         self.setWindowTitle("ELE340 Grensesnitt app")
         self.resize(1200, 800)
-        
+       
         # Start opp sidene
         self.dashboard_page  = DashboardPage()
         self.settings_page  = SettingPage()
@@ -63,10 +63,6 @@ class MainWindow(QMainWindow):
         self.main_pages.addWidget(self.dashboard_page)
         self.main_pages.addWidget(self.settings_page)
         self.main_pages.addWidget(self.logg_page)
-        self.change_page("Home Panel")
-
-    def change_page(self, text):
-        print(text)
 
 if __name__ == "__main__":
     # 1. Initialize the application handler
