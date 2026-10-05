@@ -1,7 +1,7 @@
 import sys
 from PyQt6.QtCore import Qt, QSize
 from PyQt6.QtWidgets import QApplication, QMainWindow, QLabel, QToolBar, QTextEdit, QStackedWidget
-from PyQt6.QtGui import QAction
+from PyQt6.QtGui import QAction, QPixmap
 from pages.dashboard import DashboardPage
 from pages.settings_page import SettingPage
 from pages.logg_page import LoggPage
@@ -41,6 +41,14 @@ class MainWindow(QMainWindow):
         """)
 
         # Registrer knappene og hva de gjør når de blir klikket
+        logolabel = QLabel()
+        logo_pixmap = QPixmap("logo.png")
+        scaled_logo = logo_pixmap.scaledToWidth(180, Qt.TransformationMode.SmoothTransformation)
+        logolabel.setPixmap(scaled_logo)
+        logolabel.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        logolabel.setStyleSheet("margin-top:10px")
+        sidebar.addWidget(logolabel)
+
         action_home = QAction("📺 Dashbord", self)
         action_home.triggered.connect(lambda: self.main_pages.setCurrentIndex(0))
         sidebar.addAction(action_home)

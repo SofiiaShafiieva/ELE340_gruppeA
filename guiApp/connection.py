@@ -10,7 +10,6 @@ class Connection(QObject):
 
     def connect_to_serial(self, connected:bool):
         if self.connected != connected:
-            AppLogger.log("Connected!!!")
             self.connected = connected
             self.serial_connection_changed.emit(connected)
 

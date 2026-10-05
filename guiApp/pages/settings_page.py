@@ -1,6 +1,7 @@
 from PyQt6.QtWidgets import QComboBox, QLineEdit, QWidget, QLabel, QVBoxLayout, QHBoxLayout, QPushButton, QFormLayout, QGroupBox
 from PyQt6.QtGui import QFont
 from connection import NodeConnection
+from logger import AppLogger
 from serial.tools import list_ports
 from pymodbus.client import ModbusSerialClient
 from pymodbus.exceptions import ModbusException
@@ -102,6 +103,7 @@ class SettingPage(QWidget):
 
     def handleConnect(self):
         NodeConnection.connect_to_serial(True)
+        AppLogger.log(f"Connected to {self.connection_port.currentText()}")
 
 
     def getSettingsData(self):

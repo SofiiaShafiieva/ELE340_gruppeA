@@ -10,8 +10,10 @@ class DashboardPage(QWidget):
         title = QLabel("System Dashboard")
         title.setFont(QFont("Arial", 24, QFont.Weight.Bold))
         layout.addWidget(title)
-
+        app_bg = self.palette().color(self.backgroundRole())
         graphics = pg.GraphicsLayoutWidget()
+        graphics.setBackground(app_bg)
+        pg.setConfigOption("foreground", "w")
         plot_widget = pg.PlotWidget()
 
         # Plot 1
@@ -30,7 +32,7 @@ class DashboardPage(QWidget):
         time_s,
         distance_cm,
         pen=pg.mkPen("b", width=2),
-        name="Distance (cm)"
+        name="Distance (cm)",
         )
         
         # Plot 2
