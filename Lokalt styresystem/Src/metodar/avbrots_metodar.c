@@ -26,6 +26,7 @@ void GPIO_sjekk_brytar(void);
 int8_t USART2_les(void);
 void PWM_sett_vidde_TIM4_k4(uint16_t vidde);
 void GPIO_brytaravprelling(void);
+void USART1_IRQHandler(void);
 
 volatile uint32_t tick=0;
 
@@ -272,6 +273,14 @@ void USART3_EXTI28_IRQHandler(void)
 	}
  }
 
+void USART1_Interrupt_Init(void)
+{
 
-
+    NVIC_SetPriority(USART1_IRQn, 2U);
+    USART1->CR1 |= USART_CR1_RXNEIE;
+    NVIC_EnableIRQ(USART1_IRQn);
+}
+void USART1_EXTI25_IRQHandler(void){
+	USART1_IRQHandler();
+}
 

@@ -172,25 +172,25 @@ void USART3_oppstart(void)
 
     GPIO_InitTypeDef GPIO_InitStructure_UART3;
 
- RCC_AHBPeriphClockCmd(RCC_AHBPeriph_GPIOB, ENABLE);
+ RCC_AHBPeriphClockCmd(RCC_AHBPeriph_GPIOD, ENABLE);
 
-  //Sett USART2 Tx (PA2) som AlternativFunksjon og "push-pull" (vanleg totempaale)
-    GPIO_InitStructure_UART3.GPIO_Pin = GPIO_Pin_10;
+  //Sett USART2 Tx (PD8) , Rx (PD9) som AlternativFunksjon og "push-pull" (vanleg totempaale)
+    GPIO_InitStructure_UART3.GPIO_Pin = GPIO_Pin_8;
     GPIO_InitStructure_UART3.GPIO_Mode  = GPIO_Mode_AF;
     GPIO_InitStructure_UART3.GPIO_Speed = GPIO_Speed_Level_1;
     GPIO_InitStructure_UART3.GPIO_OType = GPIO_OType_PP;
 
-    GPIO_Init(GPIOB, &GPIO_InitStructure_UART3);
+    GPIO_Init(GPIOD, &GPIO_InitStructure_UART3);
 
-    GPIO_PinAFConfig(GPIOB, GPIO_PinSource10, GPIO_AF_7);// Sj? stm32f30x_gpio.h
+    GPIO_PinAFConfig(GPIOD, GPIO_PinSource8, GPIO_AF_7);// Sj? stm32f30x_gpio.h
 
-    GPIO_InitStructure_UART3.GPIO_Pin = GPIO_Pin_11;
+    GPIO_InitStructure_UART3.GPIO_Pin = GPIO_Pin_9;
     GPIO_InitStructure_UART3.GPIO_Mode = GPIO_Mode_AF;
     GPIO_InitStructure_UART3.GPIO_PuPd  = GPIO_PuPd_NOPULL;
 
-    GPIO_Init(GPIOB, &GPIO_InitStructure_UART3);
+    GPIO_Init(GPIOD, &GPIO_InitStructure_UART3);
 
-   GPIO_PinAFConfig(GPIOB, GPIO_PinSource11, GPIO_AF_7);
+   GPIO_PinAFConfig(GPIOD, GPIO_PinSource9, GPIO_AF_7);
 
     USART_Cmd(USART3, ENABLE);
 
@@ -390,5 +390,103 @@ void USART2_send_tid8_og_data16x3(uint8_t tid, int16_t loggeverdi1, int16_t logg
 	USART2_skriv((uint8_t)(hex2ascii_tabell[(data1 & 0x000F)]));
 	USART2_skriv((uint8_t)(hex2ascii_tabell[(data0 & 0x000F)])); // Send LS Hex-siffer av dei 16 bitane
 }
+
+//void USART1_oppstart(void)
+//{
+//    GPIO_InitTypeDef GPIO_InitStructure;
+//    USART_InitTypeDef USART_InitStructure;
+//
+//    RCC_AHBPeriphClockCmd(
+//        RCC_AHBPeriph_GPIOA | RCC_AHBPeriph_GPIOF,
+//        ENABLE
+//    );
+//
+//    RCC_APB2PeriphClockCmd(RCC_APB2Periph_USART1, ENABLE);
+//
+//    /* PA9 = TX, PA10 = RX */
+//    GPIO_StructInit(&GPIO_InitStructure);
+//
+//    GPIO_InitStructure.GPIO_Pin = GPIO_Pin_9 | GPIO_Pin_10;
+//    GPIO_InitStructure.GPIO_Mode = GPIO_Mode_AF;
+//    GPIO_InitStructure.GPIO_Speed = GPIO_Speed_Level_1;
+//    GPIO_InitStructure.GPIO_OType = GPIO_OType_PP;
+//    GPIO_InitStructure.GPIO_PuPd = GPIO_PuPd_UP;
+//
+//    GPIO_Init(GPIOA, &GPIO_InitStructure);
+//
+//    GPIO_PinAFConfig(GPIOA, GPIO_PinSource9, GPIO_AF_7);
+//    GPIO_PinAFConfig(GPIOA, GPIO_PinSource10, GPIO_AF_7);
+//
+//    GPIO_ResetBits(GPIOF, GPIO_Pin_6);
+//
+//    GPIO_StructInit(&GPIO_InitStructure);
+//
+//    GPIO_InitStructure.GPIO_Pin = GPIO_Pin_6;
+//    GPIO_InitStructure.GPIO_Mode = GPIO_Mode_OUT;
+//    GPIO_InitStructure.GPIO_Speed = GPIO_Speed_Level_1;
+//    GPIO_InitStructure.GPIO_OType = GPIO_OType_PP;
+//    GPIO_InitStructure.GPIO_PuPd = GPIO_PuPd_NOPULL;
+//
+//    GPIO_Init(GPIOF, &GPIO_InitStructure);
+//
+//    /* USART1: 115200, 8N1 */
+//    USART_StructInit(&USART_InitStructure);
+//
+//    USART_InitStructure.USART_BaudRate = 115200;
+//    USART_InitStructure.USART_WordLength = USART_WordLength_8b;
+//    USART_InitStructure.USART_StopBits = USART_StopBits_1;
+//    USART_InitStructure.USART_Parity = USART_Parity_No;
+//    USART_InitStructure.USART_Mode = USART_Mode_Rx | USART_Mode_Tx;
+//    USART_InitStructure.USART_HardwareFlowControl =
+//        USART_HardwareFlowControl_None;
+//
+//    USART_Init(USART1, &USART_InitStructure);
+//    USART_Cmd(USART1, ENABLE);
+//}
+//
+//
+//
+//void USART1_skriv(uint8_t data)
+//{
+//    while (USART_GetFlagStatus(USART1, USART_FLAG_TXE) == RESET)
+//    {
+//    }
+//
+//    USART_SendData(USART1, data);
+//}
+//
+//void USART1_skriv_buffer(const uint8_t *data, uint16_t length)
+//{
+//    uint16_t i;
+//
+//    for (i = 0; i < length; i++)
+//    {
+//        USART1_skriv(data[i]);
+//    }
+//
+//    while (USART_GetFlagStatus(USART1, USART_FLAG_TC) == RESET)
+//    {
+//    }
+//}
+//
+//uint8_t USART1_les(void)
+//{
+//    while (USART_GetFlagStatus(USART1, USART_FLAG_RXNE) == RESET)
+//    {
+//    }
+//
+//    return (uint8_t)USART_ReceiveData(USART1);
+//}
+//
+//
+//uint8_t USART1_prov_les(uint8_t *data){
+//    if (USART_GetFlagStatus(USART1, USART_FLAG_RXNE) != RESET)
+//    {
+//        *data = (uint8_t)USART_ReceiveData(USART1);
+//        return 1;
+//    }
+//
+//    return 0;
+//}
 
 

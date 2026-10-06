@@ -27,13 +27,21 @@
 #include <cmsis_boot/stm32f30x.h>
 #include <dekl_globale_variablar.h>
 #include"ModbusRTU.h"
+#include "BLE.h"
 
 #include "stm32f3_discovery/stm32f3_discovery_lsm303dlhc.h"
+
+#include "GATT.h"
+volatile int gatt_uptime_status = BLE_NOT_READY;
 
 //---------------------------------------
 // Globale variablar
 //---------------------------------------
 volatile ModbusRTU_t modbus;
+extern volatile uint32_t tick;
+extern volatile uint8_t ble_rx[256];
+extern volatile uint16_t ble_rx_count;
+
 
 //---------------------------------------
 // Funksjonsprototypar
@@ -54,6 +62,8 @@ int8_t les_gyrotemp(void);
 void vent_400nsek(void);
 void USART2_Interrupt_Init(void);
 void USART3_Interrupt_Init(void);
+void USART1_Interrupt_Init(void);
+void USART1_skriv_buffer(const uint8_t *data, uint16_t length);
 
 
 //---------------------------------------
@@ -69,6 +79,13 @@ int main(void)  {
     USART2_Interrupt_Init();
     USART3_Interrupt_Init();
     NVIC_SetPendingIRQ(USART2_IRQn);
+    uint32_t now=tick;
+    while(tick-now<30);
+    now=tick;
+    BLE_Init();
+    uint32_t last_uptime_update = tick;
+    const uint8_t ble_ready =
+        (uint8_t)(ble_step == 12 && ble_status == BLE_OK);
 
 	while(1) {
 
@@ -147,6 +164,12 @@ int main(void)  {
         	}
         	else if(modbus.holding_registers[MB_REG_MODE]==motor_node){
         		ModbusRTUSlaveMotorTask(&modbus);
+        	}
+        	BLE_echo_task();
+        	if(tick-now>300){
+        		now=tick;
+        		GATT_Table_UpdateUptime();
+        		GATT_Table_UpdateAccelSens((int32_t)a_xf_k,(int32_t)a_yf_k,(int32_t)a_zf_k);
         	}
 
  //       }
