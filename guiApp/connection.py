@@ -1,5 +1,7 @@
 from PyQt6.QtCore import QObject, pyqtSignal
+
 from logger import AppLogger
+
 
 class Connection(QObject):
     serial_connection_changed = pyqtSignal(bool)
