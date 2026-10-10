@@ -5,12 +5,13 @@ from PyQt6.QtCore import QObject, pyqtSignal
 
 class Logger(QObject):
     new_log_added = pyqtSignal(str)
+
     def __init__(self):
         super().__init__()
 
         self.log_history = ["[timestamp] [Level] [Message]"]
 
-    def log(self, message:str, level:str = "INFO"):
+    def log(self, message: str, level: str = "INFO"):
         timestamp = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
         formatted_message = f"[{timestamp}] [{level.upper()}] [{message}]"
 

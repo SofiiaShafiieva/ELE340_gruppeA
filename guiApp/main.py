@@ -1,10 +1,22 @@
 import sys
-from PyQt6.QtCore import Qt, QSize
-from PyQt6.QtWidgets import QApplication, QMainWindow, QLabel, QToolBar, QTextEdit, QStackedWidget
-from PyQt6.QtGui import QAction, QPixmap
+
+from PyQt6.QtCore import QSize, Qt
+from PyQt6.QtGui import QAction, QIcon, QPixmap
+from PyQt6.QtWidgets import (
+    QApplication,
+    QLabel,
+    QMainWindow,
+    QStackedWidget,
+    QTextEdit,
+    QToolBar,
+)
+
+from modbus import ModBusThread
 from pages.dashboard import DashboardPage
-from pages.settings_page import SettingPage
 from pages.logg_page import LoggPage
+from pages.settings_page import SettingPage
+
+
 class MainWindow(QMainWindow):
     def __init__(self):
         super().__init__()
@@ -12,17 +24,19 @@ class MainWindow(QMainWindow):
         # Define window characteristics
         self.setWindowTitle("ELE340 Grensesnitt app")
         self.resize(1200, 800)
-       
+
         # Start opp sidene
-        self.dashboard_page  = DashboardPage()
-        self.settings_page  = SettingPage()
+        self.dashboard_page = DashboardPage()
+        self.settings_page = SettingPage()
         self.logg_page = LoggPage()
 
-         # 1. Create the toolbar
+        # 1. Create the toolbar
         sidebar = QToolBar("Navigation", self)
         self.addToolBar(Qt.ToolBarArea.LeftToolBarArea, sidebar)
         sidebar.setMovable(False)
-        sidebar.setToolButtonStyle(Qt.ToolButtonStyle.ToolButtonTextUnderIcon) # Text + Icon layout
+        sidebar.setToolButtonStyle(
+            Qt.ToolButtonStyle.ToolButtonTextUnderIcon
+        )  # Text + Icon layout
         sidebar.setIconSize(QSize(32, 32))
         # Sidebar styling
         sidebar.setStyleSheet("""
@@ -43,7 +57,9 @@ class MainWindow(QMainWindow):
         # Registrer knappene og hva de gjør når de blir klikket
         logolabel = QLabel()
         logo_pixmap = QPixmap("logo.png")
-        scaled_logo = logo_pixmap.scaledToWidth(180, Qt.TransformationMode.SmoothTransformation)
+        scaled_logo = logo_pixmap.scaledToWidth(
+            180, Qt.TransformationMode.SmoothTransformation
+        )
         logolabel.setPixmap(scaled_logo)
         logolabel.setAlignment(Qt.AlignmentFlag.AlignCenter)
         logolabel.setStyleSheet("margin-top:10px")
@@ -61,7 +77,6 @@ class MainWindow(QMainWindow):
         action_settings.triggered.connect(lambda: self.main_pages.setCurrentIndex(2))
         sidebar.addAction(action_settings)
 
-
         # Main placeholder area
         self.central_widget = QTextEdit()
         self.main_pages = QStackedWidget()
@@ -72,10 +87,27 @@ class MainWindow(QMainWindow):
         self.main_pages.addWidget(self.settings_page)
         self.main_pages.addWidget(self.logg_page)
 
+    def closeEvent(self, event):
+        print("Closing application... stopping threads.")
+
+        # Signal the thread loop to stop
+        ModBusThread.stop()
+
+        # Wait up to 2000 milliseconds for the thread to actually finish
+        if not ModBusThread.wait(2000):
+            print("Thread didn't finish in time! Forcing termination.")
+            ModBusThread.terminate()
+            ModBusThread.wait()
+
+        # Accept the close event to let the window close
+        event.accept()
+
+
 if __name__ == "__main__":
     # 1. Initialize the application handler
     app = QApplication(sys.argv)
 
+    app.setWindowIcon(QIcon("./logo.png"))
     # 2. Instantiate and display the main interface window
     window = MainWindow()
     window.show()
