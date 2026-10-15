@@ -30,30 +30,30 @@ class DashboardPage(QWidget):
         plot_widget = pg.PlotWidget()
 
         # Plot 1
-        self.distance_plot = graphics.addPlot(row=0, col=0, title="Distance")
+        self.distance_plot = graphics.addPlot(row=0, col=0, title="X-Axis")
         self.distance_plot.addLegend()
         self.distance_plot.showGrid(x=True, y=True)
-        self.distance_plot.setLabel("left", "distance (cm)")
+        self.distance_plot.setLabel("left", "X-axsis")
         self.distance_curve = self.distance_plot.plot(
             [], [], pen=pg.mkPen("r", width=2), name="x"
         )
 
         # Plot 2
-        self.speed_plot = graphics.addPlot(row=1, col=0, title="Speed")
+        self.speed_plot = graphics.addPlot(row=1, col=0, title="Y-Axis")
         self.speed_plot.setXLink(self.distance_plot)
         self.speed_plot.addLegend()
         self.speed_plot.showGrid(x=True, y=True)
-        self.speed_plot.setLabel("left", "Speed (m/s)")
+        self.speed_plot.setLabel("left", "Y-axsis")
         self.speed_curve = self.speed_plot.plot(
             [], [], pen=pg.mkPen("g", width=2), name="y"
         )
 
         # Plot 3
-        self.accel_plot = graphics.addPlot(row=2, col=0, title="Acceleration")
+        self.accel_plot = graphics.addPlot(row=2, col=0, title="Z-Axis")
         self.accel_plot.setXLink(self.distance_plot)
         self.accel_plot.addLegend()
         self.accel_plot.showGrid(x=True, y=True)
-        self.accel_plot.setLabel("left", "Accel (m/s²)")
+        self.accel_plot.setLabel("left", "Z-axis")
         self.accel_plot.setLabel("bottom", "Time (s)")
         self.accel_curve = self.accel_plot.plot(
             [], [], pen=pg.mkPen("y", width=2), name="z"
