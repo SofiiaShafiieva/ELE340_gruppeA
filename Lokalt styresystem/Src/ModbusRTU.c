@@ -204,7 +204,7 @@ void ModbusRTU_Slave_PCTask(ModbusRTU_t *modbus){
 	registers[1]=(uint16_t)(a_xf_k&0xFFFF);
 
 	registers[2]=(uint16_t)(a_yf_k>>16);
-	registers[3]=(uint16_t)(a_yf_k&0xFFFF);
+	registers[3]=(uint16_t)(a_yf_k&0xFFFFb);
 
 	registers[4]=(uint16_t)(a_zf_k>>16);
 	registers[5]=(uint16_t)(a_zf_k&0xFFFF);

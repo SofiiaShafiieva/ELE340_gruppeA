@@ -39,6 +39,7 @@ volatile int gatt_uptime_status = BLE_NOT_READY;
 //---------------------------------------
 volatile ModbusRTU_t modbus;
 extern volatile uint32_t tick;
+
 extern volatile uint8_t ble_rx[256];
 extern volatile uint16_t ble_rx_count;
 
@@ -90,12 +91,13 @@ int main(void)  {
 	while(1) {
 
 		if(oppdater_diodar) {  // Blir gjort kvart 200. msek, sjå fila avbrotsmetodar
-
+			if (modbus.holding_registers[MB_REG_MODE]=sensor_node){ diode_moenster =  diode_moenster^0x55;}
+			else { diode_moenster =  diode_moenster^0xE3;}
 			GPIO_sett_kompassmoenster(diode_moenster);
-			diode_moenster = diode_moenster + 0x2;
-			oppdater_diodar = 0;
+			oppdater_diodar  = 0;
 
 		}
+
 
 		if(gyldig_trykk_av_USERbrytar) { //Er brytaren trykt ned sidan sist?
                                          // Skal då laga ei ekstramelding.
