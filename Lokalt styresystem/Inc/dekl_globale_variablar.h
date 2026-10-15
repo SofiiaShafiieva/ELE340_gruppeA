@@ -59,7 +59,7 @@ uint8_t samplenr = 0;
 volatile uint8_t ny_maaling = 0; // For å unngå at optimaliseringa fjernar tilhøyrande kode
 
 int16_t loggeverdi = 0;
-uint8_t diode_moenster = 0;
+uint8_t diode_moenster = 0x0;
 int8_t temperatur = 0;
 
 // Akselerometerspesifikke variablar
