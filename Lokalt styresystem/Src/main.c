@@ -28,6 +28,7 @@
 #include <dekl_globale_variablar.h>
 #include"ModbusRTU.h"
 #include "BLE.h"
+#include"CAT24.h"
 
 #include "stm32f3_discovery/stm32f3_discovery_lsm303dlhc.h"
 
@@ -42,6 +43,9 @@ extern volatile uint32_t tick;
 
 extern volatile uint8_t ble_rx[256];
 extern volatile uint16_t ble_rx_count;
+
+extern EEPROM_Data_t settings;
+EEPROM_Data_t cat24_readback;
 
 
 //---------------------------------------
@@ -84,9 +88,10 @@ int main(void)  {
     while(tick-now<30);
     now=tick;
     BLE_Init();
+    CAT24_Init();
+    //settings.Ki = 0.75f; for testing
     uint32_t last_uptime_update = tick;
-    const uint8_t ble_ready =
-        (uint8_t)(ble_step == 12 && ble_status == BLE_OK);
+    const uint8_t ble_ready =(uint8_t)(ble_step == 12 && ble_status == BLE_OK);
 
 	while(1) {
 
@@ -96,7 +101,11 @@ int main(void)  {
 			GPIO_sett_kompassmoenster(diode_moenster);
 			oppdater_diodar  = 0;
 
-		}
+//			CAT24_Write( for testing
+//			    &settings,
+//			    MEMORY_START_ADDRESS,
+//			    sizeof(settings)
+//			);
 
 
 		if(gyldig_trykk_av_USERbrytar) { //Er brytaren trykt ned sidan sist?
@@ -183,7 +192,8 @@ int main(void)  {
 //			}
 		}
 
-     }
+	}
+}
 
 
 

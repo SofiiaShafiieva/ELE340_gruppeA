@@ -43,3 +43,6 @@ Release/
 # Pycharm
 .idea
 /Lokalt styresystem/.settings
+Lokalt styresystem/Lokalt styresystem.launch
+Lokalt styresystem/.settings/language.settings.xml
+Lokalt styresystem/Lokalt styresystem Debug.launch
