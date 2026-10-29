@@ -29,7 +29,9 @@ extern uint8_t trykkteljar_USERbrytar;
 //------------------------------------------------------
 extern uint8_t  tikkteljar_avprelling;
 extern uint16_t tikkteljar_diodar;
+extern uint16_t tikkteljar_can;
 extern volatile uint8_t oppdater_diodar;
+extern volatile uint8_t send_demo_data_canbus;
 
 extern volatile uint8_t send_ny_tidsserie; // For � unng� at optimaliseringa fjernar tilh�yrande kode
 extern uint16_t maaling_teljar;

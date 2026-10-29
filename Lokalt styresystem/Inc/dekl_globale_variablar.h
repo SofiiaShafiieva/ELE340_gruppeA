@@ -29,8 +29,9 @@ uint8_t trykkteljar_USERbrytar = 0;
 //------------------------------------------------------
 uint8_t tikkteljar_avprelling = 0;
 uint16_t tikkteljar_diodar = 0;
+uint16_t tikkteljar_can = 0;
 volatile uint8_t oppdater_diodar = 0; // For å unngå at optimaliseringa fjernar tilhøyrande kode
-
+volatile uint8_t send_demo_data_canbus = 0;
 volatile uint8_t send_ny_tidsserie = 0; // For å unngå at optimaliseringa fjernar tilhøyrande kode
 uint16_t maaling_teljar = 1;            // Startar på måling nr.1
 uint16_t testmaaling = 0;

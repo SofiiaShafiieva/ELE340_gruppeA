@@ -27,8 +27,10 @@
 #include <cmsis_boot/stm32f30x.h>
 #include <dekl_globale_variablar.h>
 #include"ModbusRTU.h"
+#include <cmsis_lib/stm32f30x_can.h>
 #include "BLE.h"
 #include"CAT24.h"
+#include <cmsis_lib/stm32f30x_rcc.h>
 
 #include "stm32f3_discovery/stm32f3_discovery_lsm303dlhc.h"
 
@@ -85,7 +87,7 @@ int main(void)  {
     USART3_Interrupt_Init();
     NVIC_SetPendingIRQ(USART2_IRQn);
     uint32_t now=tick;
-    while(tick-now<30);
+    // while(tick-now<30);
     now=tick;
     BLE_Init();
     CAT24_Init();
@@ -93,12 +95,16 @@ int main(void)  {
     uint32_t last_uptime_update = tick;
     const uint8_t ble_ready =(uint8_t)(ble_step == 12 && ble_status == BLE_OK);
 
+
+
+
 	while(1) {
 
 		if(oppdater_diodar) {  // Blir gjort kvart 200. msek, sjå fila avbrotsmetodar
 			if (modbus.holding_registers[MB_REG_MODE]=sensor_node){ diode_moenster =  diode_moenster^0x55;}
 			else { diode_moenster =  diode_moenster^0xE3;}
 			GPIO_sett_kompassmoenster(diode_moenster);
+
 			oppdater_diodar  = 0;
 
 //			CAT24_Write( for testing
@@ -106,6 +112,7 @@ int main(void)  {
 //			    MEMORY_START_ADDRESS,
 //			    sizeof(settings)
 //			);
+
 
 
 		if(gyldig_trykk_av_USERbrytar) { //Er brytaren trykt ned sidan sist?
@@ -169,6 +176,37 @@ int main(void)  {
 
     		    ny_maaling = 0; // M�linga er n� utf�rt
 			 }
+
+        	if(send_demo_data_canbus){
+        		CanTxMsg TxMessage;
+
+        		// Configure the message structure
+        		TxMessage.StdId = 0x123;          // Arbitrary CAN ID
+        		TxMessage.RTR = CAN_RTR_Data;     // Sending actual data, not a remote request
+        		TxMessage.IDE = CAN_Id_Standard;  // 11-bit standard ID
+        		TxMessage.DLC = 8;                // 8 bytes of data
+
+        		// Fill with dummy data
+        		TxMessage.Data[0] = 0xAA;
+        		TxMessage.Data[1] = 0x55;
+        		TxMessage.Data[2] = 0x11;
+        		TxMessage.Data[3] = 0x22;
+        		TxMessage.Data[4] = 0x33;
+        		TxMessage.Data[5] = 0x44;
+        		TxMessage.Data[6] = 0x55;
+        		TxMessage.Data[7] = 0x66;
+
+        		uint8_t mbox = CAN_Transmit(CAN1, &TxMessage);
+        		// Wait for transmission to complete or fail
+        		uint8_t status = CAN_TransmitStatus(CAN1, mbox);
+
+        		// If transmit of or not do something
+        		if(status == CAN_TxStatus_Ok){break;}
+        		if(status == CAN_TxStatus_Failed){break;}
+
+        		send_demo_data_canbus = 0;
+
+        	}
         	ModbusRTU_Slave_PCTask(&modbus);
         	if(modbus.holding_registers[MB_REG_MODE]==sensor_node){
         		ModbusRTU_MasterTask(&modbus);
