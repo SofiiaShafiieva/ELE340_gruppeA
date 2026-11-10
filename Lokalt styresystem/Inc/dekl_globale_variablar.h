@@ -12,6 +12,12 @@
 // Globale variablar
 //---------------------------------------
 
+// For ADC3
+//------------------------------------------------------
+volatile uint16_t adc3_verdi = 0x20; // For å unngå at optimaliseringa fjernar tilhøyrande kode
+volatile uint8_t adc3_sample_flag = 0;
+volatile uint16_t adc3_verdiTEST = 0x20;
+
 // For tilstandsmaskinen
 //------------------------------------------------------
 volatile uint8_t gyldig_trykk_av_USERbrytar = 0; // For å unngå at optimaliseringa fjernar tilhøyrande kode
@@ -29,6 +35,7 @@ uint8_t trykkteljar_USERbrytar = 0;
 //------------------------------------------------------
 uint8_t tikkteljar_avprelling = 0;
 uint16_t tikkteljar_diodar = 0;
+uint8_t tikkteljar_adc3 = 0;
 volatile uint8_t oppdater_diodar = 0; // For å unngå at optimaliseringa fjernar tilhøyrande kode
 
 volatile uint8_t send_ny_tidsserie = 0; // For å unngå at optimaliseringa fjernar tilhøyrande kode

@@ -77,6 +77,12 @@ void SysTick_Handler(void) {
 	uint8_t kommando = 0;
 	tick++;
 
+	tikkteljar_adc3++;
+	if(tikkteljar_adc3 >= 10){
+		adc3_sample_flag = 1;
+		tikkteljar_adc3 = 0;
+	}
+
 	tikkteljar_avprelling++;
 	if(tikkteljar_avprelling >= 10) { //Har det gått 10 x 1 millisek sidan siste
 		                              // brytaravlesing, så les brytarnivå og sjekk om

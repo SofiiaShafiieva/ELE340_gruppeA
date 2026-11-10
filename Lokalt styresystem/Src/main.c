@@ -70,6 +70,8 @@ void USART3_Interrupt_Init(void);
 void USART1_Interrupt_Init(void);
 void USART1_skriv_buffer(const uint8_t *data, uint16_t length);
 
+uint16_t ADC3_les_reg(void);
+
 
 //---------------------------------------
 // Funksjonsdeklarasjonar
@@ -94,6 +96,15 @@ int main(void)  {
     const uint8_t ble_ready =(uint8_t)(ble_step == 12 && ble_status == BLE_OK);
 
 	while(1) {
+
+
+		if(adc3_sample_flag){
+			adc3_sample_flag = 0;
+
+			adc3_verdi = ADC3_les_reg();
+			;
+		}
+
 
 		if(oppdater_diodar) {  // Blir gjort kvart 200. msek, sjå fila avbrotsmetodar
 			if (modbus.holding_registers[MB_REG_MODE]=sensor_node){ diode_moenster =  diode_moenster^0x55;}
