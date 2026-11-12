@@ -46,6 +46,7 @@ extern volatile uint16_t ble_rx_count;
 
 extern EEPROM_Data_t settings;
 EEPROM_Data_t cat24_readback;
+volatile uint16_t active = 0;
 
 
 //---------------------------------------
@@ -186,11 +187,14 @@ int main(void)  {
         	else if(modbus.holding_registers[MB_REG_MODE]==motor_node){
         		ModbusRTUSlaveMotorTask(&modbus);
         	}
-        	BLE_echo_task();
+        	//BLE_echo_task();
+        	BLE_control_task();
         	if(tick-now>300){
         		now=tick;
         		GATT_Table_UpdateUptime();
         		GATT_Table_UpdateAccelSens((int32_t)a_xf_k,(int32_t)a_yf_k,(int32_t)a_zf_k);
+        		GATT_Table_UpdateDistanceRaw(ADC3_les_reg());
+        		GATT_Table_UpdateMode(active);
         	}
 
  //       }

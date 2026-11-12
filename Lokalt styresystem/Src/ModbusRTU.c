@@ -34,6 +34,7 @@ volatile ModbusMode_t modbus_mode=sensor_node;
 float Kp_new;
 float Ki_new;
 float Kd_new;
+extern volatile uint16_t active;
 
 
 
@@ -231,6 +232,8 @@ void ModbusRTU_Slave_PCTask(ModbusRTU_t *modbus){
 
 	modbus->holding_registers[MB_REG_Z_SENSOR_DATA]=registers[4];
 	modbus->holding_registers[MB_REG_Z_SENSOR_DATA+1]=registers[5];
+	modbus->holding_registers[MB_REG_ACTIVE]=active;
+
 	}
 
 	WriteUint32ToRegisters(modbus,tick,MB_REG_UPTIME);
@@ -311,6 +314,9 @@ void ModbusRTU_Slave_PCTask(ModbusRTU_t *modbus){
 	Ki_new=modbus->holding_registers[MB_REG_KI];
 	Kp_new=modbus->holding_registers[MB_REG_KP];
 	Kd_new=modbus->holding_registers[MB_REG_KD];
+	if(modbus->holding_registers[MB_REG_ACTIVE]!=active){
+		active=modbus->holding_registers[MB_REG_ACTIVE];
+	}
 
 	if((mode_last!=modbus_mode)||
 					(Ki_new!=settings.Ki)||
