@@ -116,10 +116,10 @@ void ADC3_oppstart_reg(void){
 
 	// Ellers standardverdier
 
-	// ADC3->CFGR = 0x00000000;
+	 ADC3->CFGR = 0x00000000;
 	// Gir 12 bit, single conversion og software trigger
 
-	//ADC3_IER = 0x00000000;
+	ADC3_IER = 0x00000000;
 	// Ettersom vi heller bruker systick/flagg.
 
 }
