@@ -36,6 +36,12 @@
 #define MB_REG_DISTANCE_RAW 30
 #define MB_REG_DISTNACE_MM  31
 
+#define MB_REG_KP 40
+#define MB_REG_KI 42
+#define MB_REG_KD 44
+
+
+
 
 
 // TODO: diagnostic registers and data

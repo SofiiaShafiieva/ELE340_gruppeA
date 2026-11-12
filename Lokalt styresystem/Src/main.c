@@ -81,8 +81,8 @@ int main(void)  {
     uint16_t a;
 
     maskinvare_init();
+    CAT24_Init();
     Modbus_init(&modbus,0x1,10);
-    modbus.holding_registers[MB_REG_MODE]=sensor_node;
     USART2_Interrupt_Init();
     USART3_Interrupt_Init();
     NVIC_SetPendingIRQ(USART2_IRQn);
@@ -90,7 +90,6 @@ int main(void)  {
     while(tick-now<30);
     now=tick;
     BLE_Init();
-    CAT24_Init();
     //settings.Ki = 0.75f; for testing
     uint32_t last_uptime_update = tick;
     const uint8_t ble_ready =(uint8_t)(ble_step == 12 && ble_status == BLE_OK);
@@ -107,7 +106,7 @@ int main(void)  {
 
 
 		if(oppdater_diodar) {  // Blir gjort kvart 200. msek, sjå fila avbrotsmetodar
-			if (modbus.holding_registers[MB_REG_MODE]=sensor_node){ diode_moenster =  diode_moenster^0x55;}
+			if (modbus.holding_registers[MB_REG_MODE]==sensor_node){ diode_moenster =  diode_moenster^0x55;}
 			else { diode_moenster =  diode_moenster^0xE3;}
 			GPIO_sett_kompassmoenster(diode_moenster);
 			oppdater_diodar  = 0;

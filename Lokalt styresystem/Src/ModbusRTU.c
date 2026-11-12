@@ -7,6 +7,7 @@
 
 
 #include"ModbusRTU.h"
+#include"CAT24.h"
 
 // Some functions and external variables that we need
 extern void USART2_skriv(uint8_t ch);
@@ -30,6 +31,9 @@ extern volatile uint32_t tick;
 uint32_t start_time=0;
 extern volatile ModbusRTU_t modbus;
 volatile ModbusMode_t modbus_mode=sensor_node;
+float Kp_new;
+float Ki_new;
+float Kd_new;
 
 
 
@@ -50,10 +54,16 @@ static void ModbusRTU_ReleaseRxSensor(void){
 void Modbus_init(ModbusRTU_t *modbus,uint16_t slave_id,uint8_t PC_slave_id){
 	modbus->slave_id=slave_id;
 	modbus->PC_slave_id=PC_slave_id;
+	modbus->holding_registers[MB_REG_ACTIVE]=0;
 	// Just writing values to an array/list
 	modbus->holding_registers[MB_REG_SLAVE_ID]=10;
 	modbus->holding_registers[MB_REG_CRC_VERSION]=16;
-	modbus->holding_registers[MB_REG_MODE]=sensor_node;
+
+	modbus->holding_registers[MB_REG_MODE]=settings.mode;
+	modbus->holding_registers[MB_REG_KP]=settings.Kp;
+	modbus->holding_registers[MB_REG_KI]=settings.Ki;
+	modbus->holding_registers[MB_REG_KD]=settings.Kd;
+
 }
 
 // If need to write int32 or uint32 to registers, reminder: 1 register is 16 bits, so need
@@ -199,7 +209,8 @@ void ModbusRTU_Slave_PCTask(ModbusRTU_t *modbus){
 	uint16_t start_address;
 	uint16_t quantity;
 	uint16_t crc;
-	modbus_mode=modbus->holding_registers[MB_REG_MODE];
+	uint16_t mode_last=modbus_mode;
+
 	// TODO: make a function to update all regs
 	// Updating data only if set to sensor node, if motor node is expecting data from sensor node
 	if(modbus->holding_registers[MB_REG_MODE]==sensor_node){
@@ -296,6 +307,28 @@ void ModbusRTU_Slave_PCTask(ModbusRTU_t *modbus){
 			 }
 		break;
 	}
+	modbus_mode=modbus->holding_registers[MB_REG_MODE];
+	Ki_new=modbus->holding_registers[MB_REG_KI];
+	Kp_new=modbus->holding_registers[MB_REG_KP];
+	Kd_new=modbus->holding_registers[MB_REG_KD];
+
+	if((mode_last!=modbus_mode)||
+					(Ki_new!=settings.Ki)||
+					(Kp_new!=settings.Kp)||
+					(Kd_new!=settings.Kd)){
+
+				settings.mode=modbus_mode;
+				settings.Kp=Kp_new;
+				settings.Kd=Kd_new;
+				settings.Ki=Ki_new;
+
+			CAT24_Write(
+				       &settings,
+				       MEMORY_START_ADDRESS,
+				       sizeof(settings));
+			}
+
+
 	ModbusRTU_ReleaseRxPC();
 }
 
