@@ -13,6 +13,7 @@ from PyQt6.QtWidgets import (
 
 from modbus import ModBusThread
 from pages.dashboard import DashboardPage
+from pages.distance_page import DistancePage
 from pages.logg_page import LoggPage
 from pages.settings_page import SettingPage
 
@@ -26,6 +27,7 @@ class MainWindow(QMainWindow):
         self.resize(1200, 800)
 
         # Start opp sidene
+        self.distance_page = DistancePage()
         self.dashboard_page = DashboardPage()
         self.settings_page = SettingPage()
         self.logg_page = LoggPage()
@@ -65,16 +67,20 @@ class MainWindow(QMainWindow):
         logolabel.setStyleSheet("margin-top:10px")
         sidebar.addWidget(logolabel)
 
-        action_home = QAction("📺 Dashbord", self)
-        action_home.triggered.connect(lambda: self.main_pages.setCurrentIndex(0))
+        action_distance = QAction("Regulering", self)
+        action_distance.triggered.connect(lambda: self.main_pages.setCurrentIndex(0))
+        sidebar.addAction(action_distance)
+
+        action_home = QAction("Akselerometer", self)
+        action_home.triggered.connect(lambda: self.main_pages.setCurrentIndex(1))
         sidebar.addAction(action_home)
 
-        action_settings = QAction("⚙️ Instillinger", self)
-        action_settings.triggered.connect(lambda: self.main_pages.setCurrentIndex(1))
+        action_settings = QAction("Instillinger", self)
+        action_settings.triggered.connect(lambda: self.main_pages.setCurrentIndex(2))
         sidebar.addAction(action_settings)
 
-        action_settings = QAction("🗒️ Logg", self)
-        action_settings.triggered.connect(lambda: self.main_pages.setCurrentIndex(2))
+        action_settings = QAction("Logg", self)
+        action_settings.triggered.connect(lambda: self.main_pages.setCurrentIndex(3))
         sidebar.addAction(action_settings)
 
         # Main placeholder area
@@ -83,6 +89,7 @@ class MainWindow(QMainWindow):
         self.setCentralWidget(self.main_pages)
 
         # Legg sidene til i stackwidgeten
+        self.main_pages.addWidget(self.distance_page)
         self.main_pages.addWidget(self.dashboard_page)
         self.main_pages.addWidget(self.settings_page)
         self.main_pages.addWidget(self.logg_page)
