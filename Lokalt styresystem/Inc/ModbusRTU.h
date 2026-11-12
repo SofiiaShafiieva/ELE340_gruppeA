@@ -24,6 +24,7 @@
 #define MB_REG_CRC_VERSION 3
 
 // Settings and commands
+#define MB_REG_ACTIVE 9 //hvis på 1
 #define MB_REG_MODE 10
 #define MB_REG_CMD  11
 
@@ -31,6 +32,11 @@
 #define MB_REG_X_SENSOR_DATA 20
 #define MB_REG_Y_SENSOR_DATA 22
 #define MB_REG_Z_SENSOR_DATA 24
+
+#define MB_REG_DISTANCE_RAW 30
+#define MB_REG_DISTNACE_MM  31
+
+
 
 // TODO: diagnostic registers and data
 

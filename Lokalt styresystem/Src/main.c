@@ -51,7 +51,7 @@ EEPROM_Data_t cat24_readback;
 //---------------------------------------
 // Funksjonsprototypar
 //---------------------------------------
-
+uint16_t ADC3_les_reg(void);
 void maskinvare_init(void);
 void GPIO_sjekk_brytar(void);
 void GPIO_sett_kompassmoenster(int8_t verdi);

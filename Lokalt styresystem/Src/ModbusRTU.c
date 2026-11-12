@@ -11,6 +11,7 @@
 // Some functions and external variables that we need
 extern void USART2_skriv(uint8_t ch);
 extern void USART3_skriv(uint8_t ch);
+uint16_t ADC3_les_reg(void);
 extern uint32_t a_xf_k;
 extern uint32_t a_yf_k;
 extern uint32_t a_zf_k;
@@ -23,6 +24,7 @@ extern volatile uint8_t modbus_packet_ready_sensor;
 extern volatile uint8_t rx_buf_sensor[256];
 extern volatile uint16_t rx_len_sensor;
 extern volatile uint16_t expected_len_sensor;
+volatile uint16_t distance_reg=0;
 
 extern volatile uint32_t tick;
 uint32_t start_time=0;
@@ -181,10 +183,11 @@ void ModbusRTU_MasterTask(ModbusRTU_t *modbus){
 
 	registers[4]=modbus->holding_registers[MB_REG_Z_SENSOR_DATA];
 	registers[5]=modbus->holding_registers[MB_REG_Z_SENSOR_DATA+1];
-
+	distance_reg, modbus->holding_registers[MB_REG_DISTANCE_RAW]=ADC3_les_reg();
 	uint16_t start_address=20;
 	uint8_t quantity=6;
 	ModbusRTU_WriteMultipleRegisters(modbus,registers,start_address,quantity);
+	ModbusRTU_WriteMultipleRegisters(modbus,registers,start_address,1);
 	ModbusRTU_ReleaseRxSensor();
 }
 
