@@ -97,7 +97,6 @@ int main(void)  {
 
 	while(1) {
 
-
 		if(adc3_sample_flag){
 			adc3_sample_flag = 0;
 
@@ -166,7 +165,6 @@ int main(void)  {
 				a_zf_k = (a1*a_zf_k_1 + b1*a_z)/100; //Nedsamplingsfilter, sj� deklarasjonsfila
 				a_zf_k_1 = a_zf_k;
 
-
 			//	ModbusRTU_Slave_PCTask(&modbus);
 			 // Send kvar tiande m�ling
 //				if(send_maaling) {
@@ -179,23 +177,37 @@ int main(void)  {
 //                }
 
     		    ny_maaling = 0; // M�linga er n� utf�rt
-			 }
+        	}
+        	ModbusRTU_SyncActive(&modbus);
         	ModbusRTU_Slave_PCTask(&modbus);
-        	if(modbus.holding_registers[MB_REG_MODE]==sensor_node){
-        		ModbusRTU_MasterTask(&modbus);
+
+        	if (modbus.holding_registers[MB_REG_MODE] == motor_node) {
+        	    ModbusRTUSlaveMotorTask(&modbus);
         	}
-        	else if(modbus.holding_registers[MB_REG_MODE]==motor_node){
-        		ModbusRTUSlaveMotorTask(&modbus);
+        	BLE_poll();
+        	uint8_t command[BLE_MAX_DATA];
+        	uint8_t command_length;
+        	if (BLE_read_data(command, sizeof(command), &command_length) == 1 &&
+        	    command_length == 4 && command[0] == 0xA5 && command[1] == 1) {
+        	    if (command[3] == 2) ModbusRTU_SetActive(&modbus, 1);
+        	    if (command[3] == 3) ModbusRTU_SetActive(&modbus, 0);
         	}
-        	//BLE_echo_task();
-        	BLE_control_task();
-        	if(tick-now>300){
-        		now=tick;
-        		GATT_Table_UpdateUptime();
-        		GATT_Table_UpdateAccelSens((int32_t)a_xf_k,(int32_t)a_yf_k,(int32_t)a_zf_k);
-        		GATT_Table_UpdateDistanceRaw(ADC3_les_reg());
-        		GATT_Table_UpdateMode(active);
+        	ModbusRTU_SyncActive(&modbus);
+
+        	if (modbus.holding_registers[MB_REG_MODE] == sensor_node) {
+        	    ModbusRTU_MasterTask(&modbus);
         	}
+
+        	if ((uint32_t)(tick - now) > 100u) {
+        	    now = tick;
+        	    GATT_Table_UpdateUptime();
+        	    GATT_Table_UpdateAccelSens((int32_t)a_xf_k,
+        	                              (int32_t)a_yf_k,
+        	                              (int32_t)a_zf_k);
+        	    GATT_Table_UpdateDistanceRaw(ADC3_les_reg());
+        	    GATT_Table_UpdateMode(active);
+        	}
+
 
  //       }
 //		else if(!send_maalingar_til_loggar) { // Her har brukaren trykt ein 's' på tastaturet, eller

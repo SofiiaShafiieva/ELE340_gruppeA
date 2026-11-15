@@ -24,6 +24,9 @@
 #define MB_REG_CRC_VERSION 3
 
 // Settings and commands
+#define MB_REG_ACTIVE_SYNC 50 /* Active snapshot / conditional command */
+#define MB_REG_ACTIVE_REV 51  /* Motor state revision */
+
 #define MB_REG_ACTIVE 9 //hvis på 1
 #define MB_REG_MODE 10
 #define MB_REG_CMD  11
@@ -90,4 +93,7 @@ void ModbusRTU_Send(uint16_t *buffer, uint16_t len);
 void ModbusRTU_MasterTask(ModbusRTU_t *modbus);
 void ModbusRTU_Slave_PCTask(ModbusRTU_t *modbus);
 void ModbusRTUSlaveMotorTask(ModbusRTU_t *modbus);
+void ModbusRTU_SetActive(ModbusRTU_t *modbus, uint16_t value);
+void ModbusRTU_SyncActive(ModbusRTU_t *modbus);
+
 #endif /* MODBUSRTU_H_ */
