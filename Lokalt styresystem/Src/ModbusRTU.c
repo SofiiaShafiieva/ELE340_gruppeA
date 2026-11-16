@@ -280,7 +280,7 @@ static void ModbusRTU_SendStateRead(ModbusRTU_t *modbus)
 void ModbusRTU_MasterTask(ModbusRTU_t *modbus)
 {
     static uint8_t waiting = 0;
-    static uint8_t next = 0; /* Read state, accelerometer, distance. */
+    static uint8_t next = 0; // Read state, accelerometer, distance.
     static uint8_t need_state = 1;
     static uint8_t remote_known = 0;
     static uint16_t remote_revision = 0;
@@ -327,7 +327,7 @@ void ModbusRTU_MasterTask(ModbusRTU_t *modbus)
             if (expected[1] == read_holding_registers) {
                 uint16_t received_active = ((uint16_t)reply[3] << 8) | reply[4];
                 uint16_t received_revision = ((uint16_t)reply[5] << 8) | reply[6];
-                /* A motor Stop since our last snapshot defeats a pending Start. */
+                //A motor Stop since our last snapshot defeats a pending Start.
                 if (sensor_command_pending && active == 1 && remote_known &&
                     received_revision != remote_revision && received_active == 0) {
                     sensor_command_pending = 0;
@@ -366,7 +366,7 @@ void ModbusRTU_MasterTask(ModbusRTU_t *modbus)
     if (waiting) {
         if ((uint32_t)(tick - sent_at) < 500u) return;
         mb_master_timeouts++;
-        /* Never keep retrying an unconfirmed Start across a communication failure. */
+        //Never keep retrying an unconfirmed Start across a communication failure.
         if (sensor_command_pending && active == 1) sensor_command_pending = 0;
         waiting = 0;
         need_state = 1;
@@ -419,7 +419,7 @@ void ModbusRTU_MasterTask(ModbusRTU_t *modbus)
     sent_at = tick;
 }
 
-/* Handle the two-register compare-and-set command from the sensor. */
+// Handle the two-register compare-and-set command from the sensor.
 static uint8_t ModbusRTU_MotorStateCommand(ModbusRTU_t *modbus)
 {
     if (rx_buf_sensor[1] != write_multiple_holding_registers) return 0;

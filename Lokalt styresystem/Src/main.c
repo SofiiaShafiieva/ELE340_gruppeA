@@ -116,7 +116,7 @@ int main(void)  {
 //			    MEMORY_START_ADDRESS,
 //			    sizeof(settings)
 //			);
-
+		}
 
 		if(gyldig_trykk_av_USERbrytar) { //Er brytaren trykt ned sidan sist?
                                          // Skal då laga ei ekstramelding.
@@ -219,7 +219,7 @@ int main(void)  {
 		}
 
 	}
-}
+
 
 
 

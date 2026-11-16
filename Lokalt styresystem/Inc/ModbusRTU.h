@@ -24,8 +24,6 @@
 #define MB_REG_CRC_VERSION 3
 
 // Settings and commands
-#define MB_REG_ACTIVE_SYNC 50 /* Active snapshot / conditional command */
-#define MB_REG_ACTIVE_REV 51  /* Motor state revision */
 
 #define MB_REG_ACTIVE 9 //hvis på 1
 #define MB_REG_MODE 10
@@ -38,12 +36,17 @@
 
 #define MB_REG_DISTANCE_RAW 30
 #define MB_REG_DISTNACE_MM  31
+#define MB_REG_MOTOR_POWER_SIGNAL 33
+#define MB_REG_MOTOR_POS 35
+#define MB_REG_MOTOR_SPEED 37
 
 #define MB_REG_KP 40
 #define MB_REG_KI 42
 #define MB_REG_KD 44
 
-
+//sync av active tilstand
+#define MB_REG_ACTIVE_SYNC 50
+#define MB_REG_ACTIVE_REV 51
 
 
 
