@@ -24,6 +24,7 @@ void PWM_sett_vidde_TIM2_CH2(uint32_t vidde);
 void TIM4_oppstart_reg(void);
 void TIM4_aktiver_reg(void);
 void TIM4_deaktiver_reg(void);
+void TIM3_Oppstart_reg(void);
 //---------------------------------------
 // Funksjonsdeklarasjonar
 //---------------------------------------
@@ -90,6 +91,9 @@ void TIM_oppstart(void) {
 
 // Aktiverer TIM4
     TIM4_oppstart_reg();
+
+//Aktiverer TIM3
+    TIM3_Oppstart_reg();
 
 }
 
@@ -178,3 +182,43 @@ void TIM4_deaktiver_reg(void){
         TIM4->CR1 &= 0xFFFE;          // Detaktiverer ved å slette Enable bittet i CR1 registeret
 }
 
+void TIM3_Oppstart_reg(void) {
+	//Slepp først til klokka paa TIM3
+	RCC_APB1PeriphClockCmd(RCC_APB1Periph_TIM3, ENABLE);
+
+	//Setter opp TIM4 Time Base Init Datastruktur
+	TIM_TimeBaseInitTypeDef TIM3Oppsett; //Dette er en typedeklarasjon tilsvarende uint16_t b
+
+	TIM3Oppsett.TIM_Prescaler = 71; //Preskalering for klokke, grunnklokke 72MHz, gir 1µs
+
+	TIM3Oppsett.TIM_CounterMode = TIM_CounterMode_Up; // telleren teller oppover
+
+	TIM3Oppsett.TIM_Period = 124; //Placeholder, denne skal endres av PID-regulator
+
+	TIM3Oppsett.TIM_ClockDivision = 0; // Ikke relevant
+
+	//Overførrer instillingene til TIM4
+	TIM_TimeBaseInit(TIM3, &TIM3Oppsett);
+
+	//Setter opp TIM3 Output Compare Init Datastruktur
+	TIM_OCInitTypeDef TIM3OCOppsett;
+
+	TIM3OCOppsett.TIM_OCMode = TIM_OCMode_PWM1; //Bit 6-4 skal være 110 PWM mode 1
+
+	TIM3OCOppsett.TIM_OutputState = TIM_OutputState_Enable; //Skal være utgang
+
+	TIM3OCOppsett.TIM_Pulse = 62; //Placeholder, skal være 1/2 av TIM3Oppsett.TIM_Period, gir duty cycle
+
+	TIM3OCOppsett.TIM_OCPolarity = TIM_OCPolarity_High; //Polaritet
+
+	//OVerfører disse innstillingene til TIM3 Output Compare kanal 1
+	TIM_OC1Init(TIM3, &TIM3OCOppsett);
+
+	// Aktiverer timeren
+	TIM_Cmd(TIM3, ENABLE);
+
+
+
+
+
+}
