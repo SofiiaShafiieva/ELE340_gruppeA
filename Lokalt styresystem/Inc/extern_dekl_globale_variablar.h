@@ -12,6 +12,10 @@
 // Globale variablar
 //---------------------------------------
 
+// For Strying av motor / endre frekvens / regulering
+extern volatile uint32_t reguleringsparameter;
+extern volatile int16_t retning;
+
 // For ADC3
 //------------------------------------------------------
 extern volatile uint16_t adc3_verdi; // For å unngå at optimaliseringa fjernar tilhøyrande kode

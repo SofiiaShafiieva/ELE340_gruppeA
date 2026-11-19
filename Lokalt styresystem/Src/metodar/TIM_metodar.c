@@ -25,6 +25,7 @@ void TIM4_oppstart_reg(void);
 void TIM4_aktiver_reg(void);
 void TIM4_deaktiver_reg(void);
 void TIM3_Oppstart_reg(void);
+void TIM3_EndreFrekvens_reg(uint32_t reguleringsparameter);
 //---------------------------------------
 // Funksjonsdeklarasjonar
 //---------------------------------------
@@ -186,10 +187,11 @@ void TIM3_Oppstart_reg(void) {
 	//Slepp først til klokka paa TIM3
 	RCC_APB1PeriphClockCmd(RCC_APB1Periph_TIM3, ENABLE);
 
+
 	//Setter opp TIM4 Time Base Init Datastruktur
 	TIM_TimeBaseInitTypeDef TIM3Oppsett; //Dette er en typedeklarasjon tilsvarende uint16_t b
 
-	TIM3Oppsett.TIM_Prescaler = 71; //Preskalering for klokke, grunnklokke 72MHz, gir 1µs
+	TIM3Oppsett.TIM_Prescaler = 0; //Preskalering for klokke, grunnklokke 72MHz, gir 1µs
 
 	TIM3Oppsett.TIM_CounterMode = TIM_CounterMode_Up; // telleren teller oppover
 
@@ -222,3 +224,45 @@ void TIM3_Oppstart_reg(void) {
 
 
 }
+
+void TIM3_EndreFrekvens_reg(uint32_t reguleringsparameter){
+	uint32_t T; // periode
+	// Periodetid = PSC * ARR / 72MHz
+	// Periodetid = 1/reguleringsparameter
+	// reguleringsparameter * (PSC * ARR) = 72MHz
+	// PSC = 72MHz / (reguleringsparameter * ARR)
+	// ARR = 72MHz / (reguleringsparameter * PSC)
+
+
+    // Setter prescaler for klokke, grunnklokken på 72 MHz deles på dette tallet. Timerens
+    // klokkefrekvens blir da resultatet av denne delingen. f_TIM4 = f / (PSC + 1)
+
+    TIM3->PSC = 0x0;
+
+    // Setter auto-reload, aka. hvor langt skal vi telle
+    T = 72000000 / reguleringsparameter;
+    TIM3->ARR = T - 1;
+
+    // Setter capture compare verdi nr. 1 for TIM4. Dette er hvor langt timeren skal telle mens
+    // utgangen er høy. (Setter Duty Cycle)
+    TIM3->CCR1 = T/2; // (D = 50%)
+
+    TIM3->EGR = TIM_EGR_UG;
+    TIM_Cmd(TIM3, ENABLE);
+
+
+}
+
+
+
+
+
+
+
+
+
+
+
+
+
+
