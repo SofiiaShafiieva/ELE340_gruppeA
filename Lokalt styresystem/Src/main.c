@@ -25,6 +25,7 @@
 // Inklusjonar og definisjonar
 //---------------------------------------
 #include <cmsis_boot/stm32f30x.h>
+#include <cmsis_lib/stm32f30x_gpio.h>
 #include <dekl_globale_variablar.h>
 #include"ModbusRTU.h"
 #include "BLE.h"
@@ -70,6 +71,7 @@ void USART2_Interrupt_Init(void);
 void USART3_Interrupt_Init(void);
 void USART1_Interrupt_Init(void);
 void USART1_skriv_buffer(const uint8_t *data, uint16_t length);
+void TIM3_EndreFrekvens_reg(uint32_t reguleringsparameter);
 
 uint16_t ADC3_les_reg(void);
 
@@ -99,9 +101,23 @@ int main(void)  {
 
 		if(adc3_sample_flag){
 			adc3_sample_flag = 0;
-
+//if (GPIOA->IDR & GPIO_Pin_0){
+//	reguleringsparameter += 10;
+//}
+			reguleringsparameter = 10000;
 			adc3_verdi = ADC3_les_reg();
-			;
+			if (reguleringsparameter % 100){
+				retning = -1;
+			}
+			if (retning>0){
+				GPIOB->ODR |= GPIO_Pin_5;
+			}
+			else if (retning<0){
+				GPIOB->ODR &= ~(GPIO_Pin_5);
+			}
+			//TIM3_EndreFrekvens_reg(reguleringsparameter);
+
+
 		}
 
 
