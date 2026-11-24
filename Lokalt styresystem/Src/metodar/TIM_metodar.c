@@ -242,15 +242,22 @@ void TIM3_EndreFrekvens_reg(uint32_t reguleringsparameter){
 	//TIM3->PSC = 71;
 
     // Setter auto-reload, aka. hvor langt skal vi telle
+    if(reguleringsparameter == 0){
+
+    	T = 72000000;
+    }
+    else{
     T = 72000000 / reguleringsparameter;
+    }
     TIM3->ARR = T - 1;
     //TIM3->ARR = 249;
 
     // Setter capture compare verdi nr. 1 for TIM4. Dette er hvor langt timeren skal telle mens
     // utgangen er høy. (Setter Duty Cycle)
     TIM3->CCR1 = T/2; // (D = 50%)
-    TIM3->CCR1 = 124;
-
+if (reguleringsparameter ==0){
+	TIM3->CCR1 = T-1;
+}
 
     TIM3->EGR = TIM_EGR_UG;
     //TIM_Cmd(TIM3, ENABLE);

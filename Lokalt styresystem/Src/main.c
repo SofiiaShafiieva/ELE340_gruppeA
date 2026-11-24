@@ -255,8 +255,12 @@ int main(void)  {
         			sensorMaaling = adc_to_mm(adc3_verdi);
         			sensorMaaling = (int32_t)sensorMaaling;
         			avvikMM = ((int32_t)(referanseMM - sensorMaaling));
-
-        			reguleringspaadrag = PID_regulator(avvikMM);
+        			if ((avvikMM < 10) && (avvikMM > -10)){
+        				reguleringspaadrag = 0;
+        			}
+        			else{
+        				reguleringspaadrag = PID_regulator(avvikMM);
+        			}
 
 
 /*        			if (reguleringspaadrag > 0){ // relevant for motor_node
