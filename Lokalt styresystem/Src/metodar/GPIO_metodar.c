@@ -114,19 +114,25 @@ void GPIO_oppstart(void)  {
 	GPIO_Init(GPIOC, &GPIO_InitStructure);
 	GPIO_InitTypeDef GPIO_InitStructure_TIM3;
   //Slipper til klokke på GPIOB
+	GPIO_InitTypeDef gpio;
+	GPIO_StructInit(&gpio);
+
 	RCC_AHBPeriphClockCmd(RCC_AHBPeriph_GPIOB, ENABLE);
-  //Konfigurerer PB4 og PB5 for motorstyring
-	GPIO_InitStructure_TIM3.GPIO_Pin = GPIO_Pin_4;
-	GPIO_InitStructure_TIM3.GPIO_Mode = GPIO_Mode_OUT;
-	GPIO_InitStructure_TIM3.GPIO_Speed = GPIO_Speed_Level_1;
-	GPIO_InitStructure_TIM3.GPIO_PuPd = GPIO_PuPd_NOPULL;
 
-	GPIO_InitStructure_TIM3.GPIO_Pin = GPIO_Pin_5;
-	GPIO_InitStructure_TIM3.GPIO_Mode = GPIO_Mode_OUT;
-	GPIO_InitStructure_TIM3.GPIO_Speed = GPIO_Speed_Level_1;
-	GPIO_InitStructure_TIM3.GPIO_PuPd = GPIO_PuPd_UP;
+	// PB4 TIM3
+	gpio.GPIO_Pin   = GPIO_Pin_4;
+	gpio.GPIO_Mode  = GPIO_Mode_AF;
+	gpio.GPIO_OType = GPIO_OType_PP;
+	gpio.GPIO_Speed = GPIO_Speed_50MHz;
+	gpio.GPIO_PuPd  = GPIO_PuPd_NOPULL;
+	GPIO_Init(GPIOB, &gpio);
+	GPIO_PinAFConfig(GPIOB, GPIO_PinSource4, GPIO_AF_2);
 
-	GPIO_Init(GPIOB, &GPIO_InitStructure_TIM3);
+	// PB5 — retning
+	gpio.GPIO_Pin  = GPIO_Pin_5;
+	gpio.GPIO_Mode = GPIO_Mode_OUT;
+	GPIO_Init(GPIOB, &gpio);
+	//GPIO_Init(GPIOB, &GPIO_InitStructure_TIM3);
 	GPIO_PinAFConfig(GPIOB, GPIO_PinSource4, GPIO_AF_2);
 
 

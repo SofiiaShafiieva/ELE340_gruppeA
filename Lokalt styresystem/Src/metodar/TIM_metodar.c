@@ -226,6 +226,7 @@ void TIM3_Oppstart_reg(void) {
 }
 
 void TIM3_EndreFrekvens_reg(uint32_t reguleringsparameter){
+
 	uint32_t T; // periode
 	// Periodetid = PSC * ARR / 72MHz
 	// Periodetid = 1/reguleringsparameter
@@ -247,7 +248,8 @@ void TIM3_EndreFrekvens_reg(uint32_t reguleringsparameter){
     // utgangen er høy. (Setter Duty Cycle)
     TIM3->CCR1 = T/2; // (D = 50%)
 
-    TIM3->EGR = TIM_EGR_UG;
+
+    ///TIM3->EGR = TIM_EGR_UG;
     TIM_Cmd(TIM3, ENABLE);
 
 
