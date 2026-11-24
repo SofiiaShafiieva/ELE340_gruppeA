@@ -2,7 +2,7 @@ import pyqtgraph as pg
 from PyQt6.QtGui import QFont
 from PyQt6.QtWidgets import QLabel, QVBoxLayout, QWidget
 
-from modbus import ModBusThread, ModBusWorker
+from modbus import ModBusThread
 
 
 class DashboardPage(QWidget):

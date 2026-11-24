@@ -28,8 +28,10 @@
 #include <cmsis_lib/stm32f30x_gpio.h>
 #include <dekl_globale_variablar.h>
 #include"ModbusRTU.h"
+#include <cmsis_lib/stm32f30x_can.h>
 #include "BLE.h"
 #include"CAT24.h"
+#include <cmsis_lib/stm32f30x_rcc.h>
 
 #include "stm32f3_discovery/stm32f3_discovery_lsm303dlhc.h"
 
@@ -90,12 +92,15 @@ int main(void)  {
     USART3_Interrupt_Init();
     NVIC_SetPendingIRQ(USART2_IRQn);
     uint32_t now=tick;
-    while(tick-now<30);
+    // while(tick-now<30);
     now=tick;
     BLE_Init();
     //settings.Ki = 0.75f; for testing
     uint32_t last_uptime_update = tick;
     const uint8_t ble_ready =(uint8_t)(ble_step == 12 && ble_status == BLE_OK);
+
+
+
 
 	while(1) {
 
@@ -104,9 +109,11 @@ int main(void)  {
 //if (GPIOA->IDR & GPIO_Pin_0){
 //	reguleringsparameter += 10;
 //}
-			reguleringsparameter = 20000;
+			reguleringspaadrag = 20000;
 			adc3_verdi = ADC3_les_reg();
-			if (reguleringsparameter % 100){
+
+
+			if (reguleringspaadrag % 100){
 				retning = -1;
 			}
 			if (retning>0){
@@ -115,7 +122,7 @@ int main(void)  {
 			else if (retning<0){
 				GPIOB->ODR &= ~(GPIO_Pin_5);
 			}
-			TIM3_EndreFrekvens_reg(reguleringsparameter);
+			TIM3_EndreFrekvens_reg(reguleringspaadrag);
 
 
 		}
@@ -125,6 +132,7 @@ int main(void)  {
 			if (modbus.holding_registers[MB_REG_MODE]==sensor_node){ diode_moenster =  diode_moenster^0x55;}
 			else { diode_moenster =  diode_moenster^0xE3;}
 			GPIO_sett_kompassmoenster(diode_moenster);
+
 			oppdater_diodar  = 0;
 
 //			CAT24_Write( for testing
@@ -133,6 +141,7 @@ int main(void)  {
 //			    sizeof(settings)
 //			);
 		}
+
 
 		if(gyldig_trykk_av_USERbrytar) { //Er brytaren trykt ned sidan sist?
                                          // Skal då laga ei ekstramelding.

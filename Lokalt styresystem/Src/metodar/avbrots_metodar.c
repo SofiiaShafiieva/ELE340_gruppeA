@@ -23,6 +23,7 @@ void avbrot_oppstart(void);
 void SysTick_oppstart(void);
 void SysTick_Handler(void);
 void GPIO_sjekk_brytar(void);
+void GPIOD_turn(void);
 int8_t USART2_les(void);
 void PWM_sett_vidde_TIM4_k4(uint16_t vidde);
 void GPIO_brytaravprelling(void);
@@ -112,9 +113,18 @@ void SysTick_Handler(void) {
 			                              // oppdatering av diodebitane), så gi melding til
 		oppdater_diodar = 1;          //tilstandsmaskinsmetoden.
 		tikkteljar_diodar = 0;
+		GPIOD->ODR = GPIOD->ODR ^ GPIO_Pin_1;
+		GPIOC->ODR = GPIOC->ODR ^ GPIO_Pin_6;
+
+	}
+	tikkteljar_can++;
+	if(tikkteljar_can >= 1000){
+		send_demo_data_canbus = 1;
+		tikkteljar_can = 0;
 	}
 
-	GPIOC->ODR = GPIOC->ODR ^ GPIO_Pin_6; // Blinkesignal ut paa testpinne (PC6).
+
+	 // Blinkesignal ut paa testpinne (PC6).
 
 
 //  //Sjekk om det er ny kommando fr� tastatur
