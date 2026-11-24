@@ -78,6 +78,12 @@ void SysTick_Handler(void) {
 	uint8_t kommando = 0;
 	tick++;
 
+	tikkteljar_adc3++;
+	if(tikkteljar_adc3 >= 10){
+		adc3_sample_flag = 1;
+		tikkteljar_adc3 = 0;
+	}
+
 	tikkteljar_avprelling++;
 	if(tikkteljar_avprelling >= 10) { //Har det gått 10 x 1 millisek sidan siste
 		                              // brytaravlesing, så les brytarnivå og sjekk om
@@ -219,69 +225,106 @@ void USART3_Interrupt_Init(void)
 }
 
 
+extern volatile ModbusRTU_t modbus;
+volatile uint32_t mb_uart3_last_rx_tick = 0;
+volatile uint32_t mb_uart3_dropped_bytes = 0;
+volatile uint32_t mb_uart3_frames = 0;
+
 void USART3_EXTI28_IRQHandler(void)
 {
+    uint8_t data;
+    uint8_t is_master;
+    uint32_t now;
 
+    if (!(USART3->ISR & USART_ISR_RXNE)) return;
+    data = (uint8_t)USART3->RDR;
+    now = tick;
 
-	uint8_t data;
+    if (modbus_packet_ready_sensor) {
+        mb_uart3_dropped_bytes++;
+        mb_uart3_last_rx_tick = now;
+        return;
+    }
 
-	if(!(USART3->ISR & USART_ISR_RXNE)){
-		return;
-	}
-	data=(uint8_t)USART3->RDR;
-	if(modbus_packet_ready_sensor){
-		return;
-	}
-	if(rx_len_sensor>=sizeof(rx_buf_sensor)){
-		rx_len_sensor=0;
-		expected_len_sensor=0;
-		return;
-	}
-	rx_buf_sensor[rx_len_sensor]=data;
-	rx_len_sensor++;
-	//Function Code
-	if(rx_len_sensor==2)
-	{
-		switch(rx_buf_sensor[1])
-		{
-			case read_holding_registers:
-			case write_single_holding_register:
-				expected_len_sensor=8;
-				break;
+    /* Discard an incomplete frame after a gap, then accept this byte. */
+    if ((uint32_t)(now - mb_uart3_last_rx_tick) >= 5u) {
+        rx_len_sensor = 0;
+        expected_len_sensor = 0;
+    }
+    mb_uart3_last_rx_tick = now;
 
-			case write_multiple_holding_registers:
-				expected_len_sensor=0;
-				break;
+    if (rx_len_sensor >= sizeof(rx_buf_sensor)) {
+        rx_len_sensor = 0;
+        expected_len_sensor = 0;
+    }
 
-			default:
-				rx_len_pc=0;
-				expected_len_sensor=0;
-				return;
-		}
-	}
+    rx_buf_sensor[rx_len_sensor++] = data;
+    is_master = (modbus.holding_registers[MB_REG_MODE] == sensor_node);
 
-	// 0x10:
-	// [0] Slave ID
-	// [1] Function
-	// [2] Start Hi
-	// [3] Start Lo
-	// [4] Quantity Hi
-	// [5] Quantity Lo
-	// [6] Byte Count
-	if(rx_len_sensor==7 && rx_buf_sensor[1]==write_multiple_holding_registers){
-		expected_len_sensor=9U+(uint16_t)rx_buf_sensor[6];
-		if(expected_len_sensor>sizeof(rx_buf_sensor)){
-			rx_len_sensor=0;
-			expected_len_sensor=0;
-			return;
-		}
-	}
+    if (rx_len_sensor == 2) {
+        if (is_master) {
+            /* Replies to 0x06 and 0x10 both have 8 bytes. */
+            switch (rx_buf_sensor[1]) {
+            case write_single_holding_register:
+            case write_multiple_holding_registers:
+                expected_len_sensor = 8;
+                break;
+            case read_holding_registers:
+                expected_len_sensor = 0;
+                break;
+            case 0x83:
+            case 0x86:
+            case 0x90:
+                expected_len_sensor = 5;
+                break;
+            default:
+                rx_len_sensor = 0;
+                expected_len_sensor = 0;
+                return;
+            }
+        } else {
+            switch (rx_buf_sensor[1]) {
+            case read_holding_registers:
+            case write_single_holding_register:
+                expected_len_sensor = 8;
+                break;
+            case write_multiple_holding_registers:
+                expected_len_sensor = 0;
+                break;
+            default:
+                rx_len_sensor = 0; /* Not rx_len_pc. */
+                expected_len_sensor = 0;
+                return;
+            }
+        }
+    }
 
-	if(expected_len_sensor!=0 && rx_len_sensor==expected_len_sensor)
-	{
-		modbus_packet_ready_sensor=1;
-	}
- }
+    if (is_master && rx_len_sensor == 3 &&
+        rx_buf_sensor[1] == read_holding_registers) {
+        /* This master only requests the two-register state snapshot. */
+        if (rx_buf_sensor[2] != 4) {
+            rx_len_sensor = 0;
+            expected_len_sensor = 0;
+            return;
+        }
+        expected_len_sensor = 9;
+    }
+
+    if (!is_master && rx_len_sensor == 7 &&
+        rx_buf_sensor[1] == write_multiple_holding_registers) {
+        expected_len_sensor = 9u + (uint16_t)rx_buf_sensor[6];
+        if (expected_len_sensor > sizeof(rx_buf_sensor)) {
+            rx_len_sensor = 0;
+            expected_len_sensor = 0;
+            return;
+        }
+    }
+
+    if (expected_len_sensor != 0 && rx_len_sensor == expected_len_sensor) {
+        mb_uart3_frames++;
+        modbus_packet_ready_sensor = 1;
+    }
+}
 
 void USART1_Interrupt_Init(void)
 {

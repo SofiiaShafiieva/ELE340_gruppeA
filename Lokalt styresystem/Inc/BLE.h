@@ -35,6 +35,7 @@ int BLE_send(const uint8_t *data, uint8_t length);
 /* 1 = packet copied, 0 = no packet, negative = error; consumes one packet. */
 int BLE_read_data(uint8_t *data, uint8_t capacity, uint8_t *length);
 void BLE_echo_task(void);
+void BLE_control_task(void);
 
 extern volatile uint8_t ble_data[BLE_MAX_DATA];
 extern volatile uint8_t ble_data_len;

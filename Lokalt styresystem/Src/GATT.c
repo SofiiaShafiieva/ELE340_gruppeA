@@ -25,6 +25,7 @@ const GATT_CharSpec gatt_specs[GATT_CHAR_COUNT] = {
     [GATT_UPTIME] = { UUID_LE(4),  4, GATT_PROP_READ,                            0,  0, 16, 0 },
     [GATT_MODE]   = { UUID_LE(5),  2, GATT_PROP_READ | GATT_PROP_WRITE,          0,  1, 16, 0 },
     [GATT_SENS_ACCEL]  = { UUID_LE(6), 12, GATT_PROP_READ | GATT_PROP_NOTIFY,         0,  1, 16, 0 },
+	[GATT_SENS_DISTANCE_RAW]  = { UUID_LE(7), 2, GATT_PROP_READ | GATT_PROP_NOTIFY,         0,  1, 16, 0 },
 };
 
 GATT_CharHandles gatt_handles[GATT_CHAR_COUNT];
@@ -40,7 +41,7 @@ static void put_le16(uint8_t *p, uint16_t value){
 
 uint8_t GATT_Table_RecordCount(void){
 	uint8_t records=1;/* Primary Service declaration (UUID 0x2800)*/
-	for(uint8_t i;i<GATT_CHAR_COUNT;i++){
+	for(uint8_t i = 0;i<GATT_CHAR_COUNT;i++){
 		records+=2; /* Characteristic declaration 0x2803 + its value. */
 		if(gatt_specs[i].properties & GATT_PROP_NOTIFY){
 			records++;
@@ -155,3 +156,15 @@ int16_t GATT_Table_UpdateAccelSens(int32_t x, int32_t y, int32_t z){
 	  return GATT_Table_Update(GATT_SENS_ACCEL, data, sizeof(data));
 }
 
+int16_t GATT_Table_UpdateDistanceRaw(uint16_t distance_raw){
+	    uint8_t data[2];
+	    data[0] = (uint8_t)distance_raw;
+	    data[1] = (uint8_t)(distance_raw >> 8);
+	    return GATT_Table_Update(GATT_SENS_DISTANCE_RAW, data, sizeof(data));
+}
+int16_t GATT_Table_UpdateMode(uint16_t mode){
+	 uint8_t data[2];
+     data[0] = (uint8_t)mode;
+     data[1] = (uint8_t)(mode >> 8);
+     return GATT_Table_Update(GATT_MODE, data, sizeof(data));
+}

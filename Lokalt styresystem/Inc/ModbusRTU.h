@@ -24,6 +24,8 @@
 #define MB_REG_CRC_VERSION 3
 
 // Settings and commands
+
+#define MB_REG_ACTIVE 9 //hvis på 1
 #define MB_REG_MODE 10
 #define MB_REG_CMD  11
 
@@ -31,6 +33,22 @@
 #define MB_REG_X_SENSOR_DATA 20
 #define MB_REG_Y_SENSOR_DATA 22
 #define MB_REG_Z_SENSOR_DATA 24
+
+#define MB_REG_DISTANCE_RAW 30
+#define MB_REG_DISTNACE_MM  31
+#define MB_REG_MOTOR_POWER_SIGNAL 33
+#define MB_REG_MOTOR_POS 35
+#define MB_REG_MOTOR_SPEED 37
+
+#define MB_REG_KP 40
+#define MB_REG_KI 42
+#define MB_REG_KD 44
+
+//sync av active tilstand
+#define MB_REG_ACTIVE_SYNC 50
+#define MB_REG_ACTIVE_REV 51
+
+
 
 // TODO: diagnostic registers and data
 
@@ -78,4 +96,7 @@ void ModbusRTU_Send(uint16_t *buffer, uint16_t len);
 void ModbusRTU_MasterTask(ModbusRTU_t *modbus);
 void ModbusRTU_Slave_PCTask(ModbusRTU_t *modbus);
 void ModbusRTUSlaveMotorTask(ModbusRTU_t *modbus);
+void ModbusRTU_SetActive(ModbusRTU_t *modbus, uint16_t value);
+void ModbusRTU_SyncActive(ModbusRTU_t *modbus);
+
 #endif /* MODBUSRTU_H_ */

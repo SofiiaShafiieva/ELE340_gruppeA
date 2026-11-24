@@ -112,6 +112,23 @@ void GPIO_oppstart(void)  {
 
   //Initialiser, dvs. last ned konfigurasjonen i modulen
 	GPIO_Init(GPIOC, &GPIO_InitStructure);
+	GPIO_InitTypeDef GPIO_InitStructure_TIM3;
+  //Slipper til klokke på GPIOB
+	RCC_AHBPeriphClockCmd(RCC_AHBPeriph_GPIOB, ENABLE);
+  //Konfigurerer PB4 og PB5 for motorstyring
+	GPIO_InitStructure_TIM3.GPIO_Pin = GPIO_Pin_4;
+	GPIO_InitStructure_TIM3.GPIO_Mode = GPIO_Mode_OUT;
+	GPIO_InitStructure_TIM3.GPIO_Speed = GPIO_Speed_Level_1;
+	GPIO_InitStructure_TIM3.GPIO_PuPd = GPIO_PuPd_NOPULL;
+
+	GPIO_InitStructure_TIM3.GPIO_Pin = GPIO_Pin_5;
+	GPIO_InitStructure_TIM3.GPIO_Mode = GPIO_Mode_OUT;
+	GPIO_InitStructure_TIM3.GPIO_Speed = GPIO_Speed_Level_1;
+	GPIO_InitStructure_TIM3.GPIO_PuPd = GPIO_PuPd_UP;
+
+	GPIO_Init(GPIOB, &GPIO_InitStructure_TIM3);
+	GPIO_PinAFConfig(GPIOB, GPIO_PinSource4, GPIO_AF_2);
+
 
 	// CAN pinnene
 	RCC_AHBPeriphClockCmd(RCC_AHBPeriph_GPIOD, ENABLE);

@@ -12,6 +12,17 @@
 // Globale variablar
 //---------------------------------------
 
+// For Strying av motor / endre frekvens / regulering
+extern volatile uint32_t reguleringsparameter;
+extern volatile int16_t retning;
+
+// For ADC3
+//------------------------------------------------------
+extern volatile uint16_t adc3_verdi; // For å unngå at optimaliseringa fjernar tilhøyrande kode
+extern uint8_t tikkteljar_adc3;
+extern volatile uint8_t adc3_sample_flag;
+extern volatile uint16_t adc3_verdiTEST;
+
 // For tilstandsmaskinen
 //------------------------------------------------------
 extern volatile uint8_t gyldig_trykk_av_USERbrytar;

@@ -62,6 +62,7 @@ volatile uint32_t usart1_rx_error_flags;
 volatile uint32_t usart1_rx_dropped;
 volatile uint16_t usart1_rx_high_water;
 volatile int ble_echo_status = 0;
+extern volatile uint16_t active;
 
 /* Single producer: this IRQ. It saves bytes and returns; no HCI commands,
    sensor operations, waiting or application callbacks are executed here. */
@@ -713,3 +714,30 @@ void BLE_echo_task(void)
         ble_echo_status = BLE_send(packet, length);
     }
 }
+
+
+void BLE_control_task(void)
+{
+    uint8_t data[BLE_MAX_DATA];
+    uint8_t length;
+
+    BLE_poll();
+
+    if (BLE_read_data(data, sizeof(data), &length) != 1)
+        return;
+
+    if (length != 4 || data[0] != 0xA5 || data[1] != 1)
+        return;
+
+    switch (data[3])
+    {
+    case 2:                 /* Start */
+        active = 1;
+        break;
+
+    case 3:                 /* Stop */
+        active = 0;
+        break;
+    }
+}
+

@@ -32,6 +32,8 @@ void aks_oppstart(void);
 void gyro_oppstart(void);
 void avbrot_oppstart(void);
 
+void ADC3_oppstart_reg(void);
+
 //---------------------------------------
 // Funksjonsdeklarasjonar
 //---------------------------------------
@@ -51,6 +53,7 @@ void maskinvare_init(void) {
 	SysTick_oppstart();
 	avbrot_oppstart();
 	CAN_oppstart();
+	ADC3_oppstart_reg();
 
 }
 

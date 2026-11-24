@@ -2,6 +2,7 @@
 #include <cmsis_lib/stm32f30x_i2c.h>
 #include <cmsis_lib/stm32f30x_gpio.h>
 #include <cmsis_lib/stm32f30x_rcc.h>
+#include "ModbusRTU.h"
 
 #define CAT24_TIMING     0x00902025U
 #define CAT24_WAIT_LIMIT 100000U
@@ -280,7 +281,7 @@ int CAT24_Read(EEPROM_Data_t *data,
 void CAT24_SetDefaults(void)
 {
     settings.magic = CAT24_MAGIC;
-    settings.mode = 1;
+    settings.mode = sensor_node;
 
     settings.Kp = 1.5f;
     settings.Ki = 0.25f;

@@ -25,6 +25,7 @@
 // Inklusjonar og definisjonar
 //---------------------------------------
 #include <cmsis_boot/stm32f30x.h>
+#include <cmsis_lib/stm32f30x_gpio.h>
 #include <dekl_globale_variablar.h>
 #include"ModbusRTU.h"
 #include <cmsis_lib/stm32f30x_can.h>
@@ -48,12 +49,13 @@ extern volatile uint16_t ble_rx_count;
 
 extern EEPROM_Data_t settings;
 EEPROM_Data_t cat24_readback;
+volatile uint16_t active = 0;
 
 
 //---------------------------------------
 // Funksjonsprototypar
 //---------------------------------------
-
+uint16_t ADC3_les_reg(void);
 void maskinvare_init(void);
 void GPIO_sjekk_brytar(void);
 void GPIO_sett_kompassmoenster(int8_t verdi);
@@ -71,6 +73,9 @@ void USART2_Interrupt_Init(void);
 void USART3_Interrupt_Init(void);
 void USART1_Interrupt_Init(void);
 void USART1_skriv_buffer(const uint8_t *data, uint16_t length);
+void TIM3_EndreFrekvens_reg(uint32_t reguleringsparameter);
+
+uint16_t ADC3_les_reg(void);
 
 
 //---------------------------------------
@@ -81,8 +86,8 @@ int main(void)  {
     uint16_t a;
 
     maskinvare_init();
+    CAT24_Init();
     Modbus_init(&modbus,0x1,10);
-    modbus.holding_registers[MB_REG_MODE]=sensor_node;
     USART2_Interrupt_Init();
     USART3_Interrupt_Init();
     NVIC_SetPendingIRQ(USART2_IRQn);
@@ -90,7 +95,6 @@ int main(void)  {
     // while(tick-now<30);
     now=tick;
     BLE_Init();
-    CAT24_Init();
     //settings.Ki = 0.75f; for testing
     uint32_t last_uptime_update = tick;
     const uint8_t ble_ready =(uint8_t)(ble_step == 12 && ble_status == BLE_OK);
@@ -100,8 +104,30 @@ int main(void)  {
 
 	while(1) {
 
+		if(adc3_sample_flag){
+			adc3_sample_flag = 0;
+//if (GPIOA->IDR & GPIO_Pin_0){
+//	reguleringsparameter += 10;
+//}
+			reguleringsparameter = 20000;
+			adc3_verdi = ADC3_les_reg();
+			if (reguleringsparameter % 100){
+				retning = -1;
+			}
+			if (retning>0){
+				GPIOB->ODR |= GPIO_Pin_5;
+			}
+			else if (retning<0){
+				GPIOB->ODR &= ~(GPIO_Pin_5);
+			}
+			TIM3_EndreFrekvens_reg(reguleringsparameter);
+
+
+		}
+
+
 		if(oppdater_diodar) {  // Blir gjort kvart 200. msek, sjå fila avbrotsmetodar
-			if (modbus.holding_registers[MB_REG_MODE]=sensor_node){ diode_moenster =  diode_moenster^0x55;}
+			if (modbus.holding_registers[MB_REG_MODE]==sensor_node){ diode_moenster =  diode_moenster^0x55;}
 			else { diode_moenster =  diode_moenster^0xE3;}
 			GPIO_sett_kompassmoenster(diode_moenster);
 
@@ -112,7 +138,7 @@ int main(void)  {
 //			    MEMORY_START_ADDRESS,
 //			    sizeof(settings)
 //			);
-
+		}
 
 
 		if(gyldig_trykk_av_USERbrytar) { //Er brytaren trykt ned sidan sist?
@@ -162,7 +188,6 @@ int main(void)  {
 				a_zf_k = (a1*a_zf_k_1 + b1*a_z)/100; //Nedsamplingsfilter, sj� deklarasjonsfila
 				a_zf_k_1 = a_zf_k;
 
-
 			//	ModbusRTU_Slave_PCTask(&modbus);
 			 // Send kvar tiande m�ling
 //				if(send_maaling) {
@@ -175,51 +200,37 @@ int main(void)  {
 //                }
 
     		    ny_maaling = 0; // M�linga er n� utf�rt
-			 }
-
-        	if(send_demo_data_canbus){
-        		CanTxMsg TxMessage;
-
-        		// Configure the message structure
-        		TxMessage.StdId = 0x123;          // Arbitrary CAN ID
-        		TxMessage.RTR = CAN_RTR_Data;     // Sending actual data, not a remote request
-        		TxMessage.IDE = CAN_Id_Standard;  // 11-bit standard ID
-        		TxMessage.DLC = 8;                // 8 bytes of data
-
-        		// Fill with dummy data
-        		TxMessage.Data[0] = 0xAA;
-        		TxMessage.Data[1] = 0x55;
-        		TxMessage.Data[2] = 0x11;
-        		TxMessage.Data[3] = 0x22;
-        		TxMessage.Data[4] = 0x33;
-        		TxMessage.Data[5] = 0x44;
-        		TxMessage.Data[6] = 0x55;
-        		TxMessage.Data[7] = 0x66;
-
-        		uint8_t mbox = CAN_Transmit(CAN1, &TxMessage);
-        		// Wait for transmission to complete or fail
-        		uint8_t status = CAN_TransmitStatus(CAN1, mbox);
-
-        		// If transmit of or not do something
-        		if(status == CAN_TxStatus_Ok){break;}
-        		if(status == CAN_TxStatus_Failed){break;}
-
-        		send_demo_data_canbus = 0;
-
         	}
+        	ModbusRTU_SyncActive(&modbus);
         	ModbusRTU_Slave_PCTask(&modbus);
-        	if(modbus.holding_registers[MB_REG_MODE]==sensor_node){
-        		ModbusRTU_MasterTask(&modbus);
+
+        	if (modbus.holding_registers[MB_REG_MODE] == motor_node) {
+        	    ModbusRTUSlaveMotorTask(&modbus);
         	}
-        	else if(modbus.holding_registers[MB_REG_MODE]==motor_node){
-        		ModbusRTUSlaveMotorTask(&modbus);
+        	BLE_poll();
+        	uint8_t command[BLE_MAX_DATA];
+        	uint8_t command_length;
+        	if (BLE_read_data(command, sizeof(command), &command_length) == 1 &&
+        	    command_length == 4 && command[0] == 0xA5 && command[1] == 1) {
+        	    if (command[3] == 2) ModbusRTU_SetActive(&modbus, 1);
+        	    if (command[3] == 3) ModbusRTU_SetActive(&modbus, 0);
         	}
-        	BLE_echo_task();
-        	if(tick-now>300){
-        		now=tick;
-        		GATT_Table_UpdateUptime();
-        		GATT_Table_UpdateAccelSens((int32_t)a_xf_k,(int32_t)a_yf_k,(int32_t)a_zf_k);
+        	ModbusRTU_SyncActive(&modbus);
+
+        	if (modbus.holding_registers[MB_REG_MODE] == sensor_node) {
+        	    ModbusRTU_MasterTask(&modbus);
         	}
+
+        	if ((uint32_t)(tick - now) > 100u) {
+        	    now = tick;
+        	    GATT_Table_UpdateUptime();
+        	    GATT_Table_UpdateAccelSens((int32_t)a_xf_k,
+        	                              (int32_t)a_yf_k,
+        	                              (int32_t)a_zf_k);
+        	    GATT_Table_UpdateDistanceRaw(ADC3_les_reg());
+        	    GATT_Table_UpdateMode(active);
+        	}
+
 
  //       }
 //		else if(!send_maalingar_til_loggar) { // Her har brukaren trykt ein 's' på tastaturet, eller
@@ -231,7 +242,7 @@ int main(void)  {
 		}
 
 	}
-}
+
 
 
 
