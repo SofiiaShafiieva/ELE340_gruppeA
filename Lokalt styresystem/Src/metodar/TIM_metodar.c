@@ -239,18 +239,21 @@ void TIM3_EndreFrekvens_reg(uint32_t reguleringsparameter){
     // klokkefrekvens blir da resultatet av denne delingen. f_TIM4 = f / (PSC + 1)
 
     TIM3->PSC = 0x0;
+	//TIM3->PSC = 71;
 
     // Setter auto-reload, aka. hvor langt skal vi telle
     T = 72000000 / reguleringsparameter;
     TIM3->ARR = T - 1;
+    //TIM3->ARR = 249;
 
     // Setter capture compare verdi nr. 1 for TIM4. Dette er hvor langt timeren skal telle mens
     // utgangen er høy. (Setter Duty Cycle)
     TIM3->CCR1 = T/2; // (D = 50%)
+    TIM3->CCR1 = 124;
 
 
-    ///TIM3->EGR = TIM_EGR_UG;
-    TIM_Cmd(TIM3, ENABLE);
+    TIM3->EGR = TIM_EGR_UG;
+    //TIM_Cmd(TIM3, ENABLE);
 
 
 }

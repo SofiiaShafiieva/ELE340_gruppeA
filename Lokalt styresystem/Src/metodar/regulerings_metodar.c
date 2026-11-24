@@ -84,6 +84,12 @@ int32_t PID_regulator(int32_t avvikMM){
 	int32_t U_P = KP_1 * avvikMM;
 
 	int32_t Paadrag = U_P;
+	/*if(Paadrag<5000){
+		Paadrag = 5000;
+	}
+	else if(Paadrag>250000){
+		Paadrag = 250000;
+	}*/
 	return ((int32_t)Paadrag);
 
 
