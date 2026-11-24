@@ -100,5 +100,6 @@ void ModbusRTU_Slave_PCTask(ModbusRTU_t *modbus);
 void ModbusRTUSlaveMotorTask(ModbusRTU_t *modbus);
 void ModbusRTU_SetActive(ModbusRTU_t *modbus, uint16_t value);
 void ModbusRTU_SyncActive(ModbusRTU_t *modbus);
+void WriteUint32ToRegisters(ModbusRTU_t *modbus,uint32_t value,uint16_t mb_register);
 
 #endif /* MODBUSRTU_H_ */
