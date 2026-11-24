@@ -18,7 +18,7 @@
 
 void maskinvare_init(void);
 void GPIO_oppstart(void);
-
+void CAN_oppstart(void);
 void SysTick_oppstart(void);
 void USART2_oppstart(void);
 void USART3_oppstart(void);
@@ -39,6 +39,7 @@ void ADC3_oppstart_reg(void);
 //---------------------------------------
 
 void maskinvare_init(void) {
+
 	GPIO_oppstart();
 	SPI1_oppstart();
 	SPI2_oppstart();
@@ -51,6 +52,7 @@ void maskinvare_init(void) {
 	TIM_oppstart();
 	SysTick_oppstart();
 	avbrot_oppstart();
+	CAN_oppstart();
 	ADC3_oppstart_reg();
 
 }

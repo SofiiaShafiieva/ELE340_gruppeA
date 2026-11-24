@@ -11,7 +11,6 @@ from PyQt6.QtWidgets import (
 )
 from serial.tools import list_ports
 
-from connection import NodeConnection
 from logger import AppLogger
 from modbus import ModBusThread
 
@@ -103,7 +102,7 @@ class SettingPage(QWidget):
         self.connection_port.clear()
         for port in list_ports.comports():
             self.connection_port.addItem(port.device)
-        AppLogger.log(f"Populated the port list")
+        AppLogger.log("Populated the port list")
 
     def handleConnect(self):
         if not ModBusThread.isRunning():
@@ -117,9 +116,9 @@ class SettingPage(QWidget):
     def handleDisconnect(self):
         if ModBusThread.isRunning():
             ModBusThread.stop()
-            AppLogger.log(f"Disconnected from the modbus thread")
+            AppLogger.log("Disconnected from the modbus thread")
         else:
-            AppLogger.log(f"No active modebus thread")
+            AppLogger.log("No active modebus thread")
 
     def getSettingsData(self):
         """Returns settings from the settings page"""
