@@ -190,6 +190,23 @@ int main(void)  {
         	if (modbus.holding_registers[MB_REG_MODE] == motor_node) {
         	    ModbusRTUSlaveMotorTask(&modbus);
         	    reguleringspaadrag=(modbus.holding_registers[MB_REG_MOTOR_CONTROL_SIGNAL]&0xFF<<16U)|(modbus.holding_registers[MB_REG_MOTOR_CONTROL_SIGNAL+1]&0xFF);
+
+        	    if (reguleringspaadrag > 0){ // relevant for motor_node
+						retning = -1;
+
+					}
+					else{
+						retning = 1;
+						reguleringspaadrag = reguleringspaadrag * (-1);
+					}
+					if (retning>0){
+						GPIOB->ODR |= GPIO_Pin_5;
+					}
+					else if (retning<0){
+						GPIOB->ODR &= ~(GPIO_Pin_5);
+					}
+					TIM3_EndreFrekvens_reg(reguleringspaadrag);
+
         	}
 
         	BLE_poll();

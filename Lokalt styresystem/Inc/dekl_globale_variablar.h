@@ -21,7 +21,7 @@ volatile uint32_t referanseMM = 300; // 50 cm
 volatile float sensorMaaling = 0.0f;
 volatile int32_t avvikMM = 0.0f;
 
-volatile uint32_t KP_1 = 1;
+volatile uint32_t KP_1 = 100;
 volatile uint32_t KI_1 = 1;
 volatile uint32_t KD_1 = 1;
 
