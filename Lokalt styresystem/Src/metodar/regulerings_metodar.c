@@ -1,0 +1,90 @@
+/*
+ * regulerings_metodar.c
+ *
+ *  Created on: 24. nov. 2026
+ *      Author: tobiasgysland
+ */
+
+
+#include <stdint.h>
+#include <stddef.h>
+
+#include <extern_dekl_globale_variablar.h>
+
+typedef struct{
+	uint16_t adc;
+	float mm;
+} KalibreringsPunkt;
+
+static const KalibreringsPunkt KalibreringsPunktar[] = {
+		  {  200, 1200.0f },
+		  {  214, 1150.0f },
+		  {  235, 1100.0f },
+		  {  290, 1050.0f },
+		  {  311, 1000.0f },
+		  {  360,  950.0f },
+		  {  390,  900.0f },
+		  {  460,  850.0f },
+		  {  510,  800.0f },
+		  {  570,  750.0f },
+		  {  650,  700.0f },
+		  {  710,  650.0f },
+		  {  813,  600.0f },
+		  {  870,  580.0f },
+		  {  918,  560.0f },
+		  {  975,  540.0f },
+		  { 1025,  520.0f },
+		  { 1107,  500.0f },
+		  { 1165,  480.0f },
+		  { 1240,  460.0f },
+		  { 1320,  440.0f },
+		  { 1400,  420.0f },
+		  { 1500,  400.0f },
+		  { 1590,  380.0f },
+		  { 1713,  360.0f },
+		  { 1815,  340.0f },
+		  { 1950,  320.0f },
+		  { 2100,  300.0f },
+		  { 2270,  280.0f },
+		  { 2440,  260.0f },
+		  { 2630,  240.0f },
+		  { 2800,  220.0f },
+		  { 2917,  200.0f }
+};
+
+#define TABLE_SIZE (sizeof(KalibreringsPunktar) / sizeof(KalibreringsPunktar[0]))
+
+
+float adc_to_mm(uint16_t adc_verdi){
+	if(adc_verdi <= KalibreringsPunktar[0].adc){
+		return KalibreringsPunktar[0].mm;
+	}
+
+	if(adc_verdi >= KalibreringsPunktar[TABLE_SIZE-1].adc){
+		return KalibreringsPunktar[TABLE_SIZE-1].mm;
+	}
+
+	for(size_t i = 0; i < TABLE_SIZE-1; i++){
+		if(adc_verdi <= KalibreringsPunktar[i+1].adc){
+			float x1 = (float)KalibreringsPunktar[i].adc;
+			float y1 = KalibreringsPunktar[i].mm;
+			float x2 = (float)KalibreringsPunktar[i+1].adc;
+			float y2 = KalibreringsPunktar[i+1].mm;
+
+			return y1 + ((float)adc_verdi - x1) * (y2-y1)/(x2-x1);
+		}
+	}
+
+	return KalibreringsPunktar[TABLE_SIZE-1].mm;
+}
+
+
+
+int32_t PID_regulator(int32_t avvikMM){
+	int32_t U_P = KP_1 * avvikMM;
+
+	int32_t Paadrag = U_P;
+	return ((int32_t)Paadrag);
+
+
+}
