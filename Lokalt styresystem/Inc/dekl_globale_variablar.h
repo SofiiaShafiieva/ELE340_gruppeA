@@ -14,7 +14,7 @@
 
 
 // For Strying av motor / endre frekvens / regulering
-volatile uint32_t reguleringsparameter = 0;
+volatile uint32_t reguleringspaadrag = 0;
 volatile int16_t retning = 0;
 
 // For ADC3

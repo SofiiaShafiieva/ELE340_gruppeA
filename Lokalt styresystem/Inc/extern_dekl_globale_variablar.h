@@ -13,7 +13,7 @@
 //---------------------------------------
 
 // For Strying av motor / endre frekvens / regulering
-extern volatile uint32_t reguleringsparameter;
+extern volatile uint32_t reguleringspaadrag;
 extern volatile int16_t retning;
 
 // For ADC3

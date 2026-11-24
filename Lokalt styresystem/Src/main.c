@@ -109,9 +109,11 @@ int main(void)  {
 //if (GPIOA->IDR & GPIO_Pin_0){
 //	reguleringsparameter += 10;
 //}
-			reguleringsparameter = 20000;
+			reguleringspaadrag = 20000;
 			adc3_verdi = ADC3_les_reg();
-			if (reguleringsparameter % 100){
+
+
+			if (reguleringspaadrag % 100){
 				retning = -1;
 			}
 			if (retning>0){
@@ -120,7 +122,7 @@ int main(void)  {
 			else if (retning<0){
 				GPIOB->ODR &= ~(GPIO_Pin_5);
 			}
-			TIM3_EndreFrekvens_reg(reguleringsparameter);
+			TIM3_EndreFrekvens_reg(reguleringspaadrag);
 
 
 		}
