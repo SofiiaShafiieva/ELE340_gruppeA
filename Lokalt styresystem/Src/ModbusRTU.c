@@ -8,6 +8,7 @@
 
 #include"ModbusRTU.h"
 #include"CAT24.h"
+#include <string.h>
 
 // Some functions and external variables that we need
 extern void USART2_skriv(uint8_t ch);
@@ -76,6 +77,12 @@ void WriteUint32ToRegisters(ModbusRTU_t *modbus,uint32_t value,uint16_t mb_regis
 	modbus->holding_registers[mb_register+1]=(uint16_t)(value&0xFFFF);
 }
 
+void WriteFloatToRegisters(ModbusRTU_t *modbus,float value,uint16_t mb_register){
+	  uint32_t bits;
+	  memcpy(&bits, &value, sizeof(bits));
+	  modbus->holding_registers[mb_register]     = (uint16_t)(bits >> 16);
+	  modbus->holding_registers[mb_register + 1] = (uint16_t)bits;
+}
 // TODO: alternative functions: WriteFloatToRegister, ReadInt32FromRegisters, ReadFloatFromRegisters
 // Float is 32 bits
 
@@ -397,7 +404,14 @@ void ModbusRTU_MasterTask(ModbusRTU_t *modbus)
         value = 6;
         for (uint8_t i = 0; i < 6; i++) registers[i] = modbus->holding_registers[address + i];
         next = 2;
-    } else {
+    } else if (next==2){
+    	function = write_multiple_holding_registers;
+    	address = MB_REG_MOTOR_CONTROL_SIGNAL;
+    	value = 2;
+    	for (uint8_t i = 0; i < 2; i++) registers[i] = modbus->holding_registers[address + i];
+    	next = 3;
+    }
+    	else{
         function = write_single_holding_register;
         address = MB_REG_DISTANCE_RAW;
         value = ADC3_les_reg();
