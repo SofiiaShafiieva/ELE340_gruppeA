@@ -76,6 +76,8 @@ void USART1_skriv_buffer(const uint8_t *data, uint16_t length);
 void TIM3_EndreFrekvens_reg(uint32_t reguleringsparameter);
 
 uint16_t ADC3_les_reg(void);
+float adc_to_mm(uint16_t adc_verdi);
+int32_t PID_regulator(int32_t avvikMM);
 
 
 //---------------------------------------
@@ -109,12 +111,23 @@ int main(void)  {
 //if (GPIOA->IDR & GPIO_Pin_0){
 //	reguleringsparameter += 10;
 //}
-			reguleringspaadrag = 20000;
+			//reguleringspaadrag = 20000;
 			adc3_verdi = ADC3_les_reg();
 
+			sensorMaaling = adc_to_mm(adc3_verdi);
+			sensorMaaling = (int32_t)sensorMaaling;
+			avvikMM = ((int32_t)(referanseMM - sensorMaaling));
 
-			if (reguleringspaadrag % 100){
+			reguleringspaadrag = PID_regulator(avvikMM);
+
+
+			if (reguleringspaadrag > 0){
 				retning = -1;
+
+			}
+			else{
+				retning = 1;
+				reguleringspaadrag = reguleringspaadrag * (-1);
 			}
 			if (retning>0){
 				GPIOB->ODR |= GPIO_Pin_5;
@@ -123,7 +136,6 @@ int main(void)  {
 				GPIOB->ODR &= ~(GPIO_Pin_5);
 			}
 			TIM3_EndreFrekvens_reg(reguleringspaadrag);
-
 
 		}
 
