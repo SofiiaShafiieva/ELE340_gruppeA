@@ -21,9 +21,15 @@ volatile uint32_t referanseMM = 300; // 30 cm
 volatile float sensorMaaling = 0.0f;
 volatile int32_t avvikMM = 0.0f;
 
+<<<<<<< HEAD
 volatile float KP_1 = 5000;
 volatile float KI_1 = 0;
 volatile float KD_1 = 1;
+=======
+volatile uint32_t KP_1 = 5000;
+volatile uint32_t KI_1 = 0; // 500 i I-regulator ok, men treg respons
+volatile uint32_t KD_1 = 1;
+>>>>>>> ef10bda8273a43f2a1cc7177f3f2e391e7971560
 
 volatile int32_t U_P = 0;
 volatile int32_t U_I = 0;
