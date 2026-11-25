@@ -210,22 +210,7 @@ int main(void)  {
 						//GPIOB->ODR |= GPIO_Pin_5;
 					}
         	    TIM3_EndreFrekvens_reg(reguleringspaadrag);
-        	    //uint32_t frequency = reguleringspaadrag < 0
-        	    //    ? (uint32_t)(-(int64_t)reguleringspaadrag)
-        	    //    : (uint32_t)reguleringspaadrag;
 
-/*        	    if (reguleringspaadrag > 0) {
-        	        retning = 1;
-        	        GPIOB->ODR |= GPIO_Pin_5;
-        	    }
-        	    else if (reguleringspaadrag < 0) {
-        	        retning = -1;
-        	        GPIOB->ODR &= ~GPIO_Pin_5;
-        	    }
-        	    else {
-        	        retning = 0;
-        	    }
-					TIM3_EndreFrekvens_reg(frequency);*/
 
 
         	}
