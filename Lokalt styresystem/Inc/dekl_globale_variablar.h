@@ -21,9 +21,9 @@ volatile uint32_t referanseMM = 300; // 30 cm
 volatile float sensorMaaling = 0.0f;
 volatile int32_t avvikMM = 0.0f;
 
-volatile uint32_t KP_1 = 5000;
-volatile uint32_t KI_1 = 1;
-volatile uint32_t KD_1 = 1;
+volatile float KP_1 = 5000.0f;
+volatile float KI_1 = 1.0f;
+volatile float KD_1 = 1.0f;
 
 // For ADC3
 //------------------------------------------------------
