@@ -41,7 +41,7 @@ volatile int gatt_uptime_status = BLE_NOT_READY;
 //---------------------------------------
 // Globale variablar
 //---------------------------------------
-volatile ModbusRTU_t modbus;
+ModbusRTU_t modbus;
 extern volatile uint32_t tick;
 
 extern volatile uint8_t ble_rx[256];
@@ -74,6 +74,7 @@ void USART3_Interrupt_Init(void);
 void USART1_Interrupt_Init(void);
 void USART1_skriv_buffer(const uint8_t *data, uint16_t length);
 void TIM3_EndreFrekvens_reg(uint32_t reguleringsparameter);
+void Oppdater_Regulerings_Parametre(ModbusRTU_t *modbus);
 
 uint16_t ADC3_les_reg(void);
 float adc_to_mm(uint16_t adc_verdi);
@@ -184,6 +185,7 @@ int main(void)  {
 
     		    ny_maaling = 0; // M�linga er n� utf�rt
         	}
+        	Oppdater_Regulerings_Parametre(&modbus);
         	ModbusRTU_SyncActive(&modbus);
         	ModbusRTU_Slave_PCTask(&modbus);
 
@@ -210,6 +212,7 @@ int main(void)  {
 						//GPIOB->ODR |= GPIO_Pin_5;
 					}
         	    TIM3_EndreFrekvens_reg(reguleringspaadrag);
+        	    referanseMM=modbus.holding_registers[MB_REG_REFERANCE_DIST];
 
 
 
@@ -227,6 +230,7 @@ int main(void)  {
 
         	if (modbus.holding_registers[MB_REG_MODE] == sensor_node) {
         	    ModbusRTU_MasterTask(&modbus);
+                Oppdater_Regulerings_Parametre(&modbus);
 
 
         		if(adc3_sample_flag){

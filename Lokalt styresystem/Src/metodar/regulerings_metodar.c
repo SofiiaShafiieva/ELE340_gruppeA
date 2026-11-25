@@ -8,6 +8,7 @@
 
 #include <stdint.h>
 #include <stddef.h>
+#include"ModbusRTU.h"
 
 #include <extern_dekl_globale_variablar.h>
 
@@ -20,6 +21,7 @@ typedef struct{
 	uint16_t adc;
 	float mm;
 } KalibreringsPunkt;
+
 
 static const KalibreringsPunkt KalibreringsPunktar[] = {
 		  {  200, 1200.0f },
@@ -59,6 +61,17 @@ static const KalibreringsPunkt KalibreringsPunktar[] = {
 
 #define TABLE_SIZE (sizeof(KalibreringsPunktar) / sizeof(KalibreringsPunktar[0]))
 
+
+void Oppdater_Regulerings_Parametre(ModbusRTU_t *modbus){
+	KP_1=ReadFloatFromRegisters(modbus, MB_REG_KP);
+	KI_1=ReadFloatFromRegisters(modbus, MB_REG_KI);
+	KD_1=ReadFloatFromRegisters(modbus, MB_REG_KD);
+
+}
+
+void Oppdater_Paadrag_modbus(ModbusRTU_t *modbus,int32_t Paadrag){
+	modbus->holding_registers[MB_REG_MOTOR_CONTROL_SIGNAL]=Paadrag;
+}
 
 float adc_to_mm(uint16_t adc_verdi){
 	if(adc_verdi <= KalibreringsPunktar[0].adc){
@@ -114,6 +127,7 @@ int32_t PID_regulator(int32_t avvikMM){
 	else if(Paadrag>250000){
 		Paadrag = 250000;
 	}*/
+
 	return ((int32_t)Paadrag);
 
 

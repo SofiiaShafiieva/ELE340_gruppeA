@@ -50,6 +50,12 @@
 #define MB_REG_ACTIVE_SYNC 50
 #define MB_REG_ACTIVE_REV 51
 
+// Three records: float (2), logical revision (2), origin (1).
+#define MB_REG_PID_SYNC 52
+#define MB_PID_RECORD_REGISTERS 5
+#define MB_PID_SYNC_REGISTERS 15
+#define MB_PID_REPLY_BYTES (2 * MB_PID_SYNC_REGISTERS)
+
 
 
 // TODO: diagnostic registers and data
@@ -101,5 +107,9 @@ void ModbusRTUSlaveMotorTask(ModbusRTU_t *modbus);
 void ModbusRTU_SetActive(ModbusRTU_t *modbus, uint16_t value);
 void ModbusRTU_SyncActive(ModbusRTU_t *modbus);
 void WriteUint32ToRegisters(ModbusRTU_t *modbus,uint32_t value,uint16_t mb_register);
+void WriteFloatToRegisters(ModbusRTU_t *modbus, float value, uint16_t mb_register);
+void ModbusRTU_SyncPID(ModbusRTU_t *modbus);
+uint8_t ModbusRTU_SetPID(ModbusRTU_t *modbus, float kp, float ki, float kd);
+float ReadFloatFromRegisters(ModbusRTU_t *modbus, uint16_t mb_register);
 
 #endif /* MODBUSRTU_H_ */

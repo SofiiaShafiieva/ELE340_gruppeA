@@ -301,13 +301,13 @@ void USART3_EXTI28_IRQHandler(void)
 
     if (is_master && rx_len_sensor == 3 &&
         rx_buf_sensor[1] == read_holding_registers) {
-        /* This master only requests the two-register state snapshot. */
-        if (rx_buf_sensor[2] != 4) {
+        /* Active snapshot or the three versioned PID records. */
+        if (rx_buf_sensor[2] != 4 && rx_buf_sensor[2] != MB_PID_REPLY_BYTES) {
             rx_len_sensor = 0;
             expected_len_sensor = 0;
             return;
         }
-        expected_len_sensor = 9;
+        expected_len_sensor = 5u + (uint16_t)rx_buf_sensor[2];
     }
 
     if (!is_master && rx_len_sensor == 7 &&
