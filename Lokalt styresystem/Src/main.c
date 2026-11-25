@@ -218,6 +218,7 @@ int main(void)  {
 
         	}
 
+        	reguleringspaadrag=(modbus.holding_registers[MB_REG_MOTOR_CONTROL_SIGNAL]&0xFF<<16U)|(modbus.holding_registers[MB_REG_MOTOR_CONTROL_SIGNAL+1]&0xFF);
         	BLE_poll();
         	uint8_t command[BLE_MAX_DATA];
         	uint8_t command_length;
