@@ -104,7 +104,7 @@ int32_t PID_regulator(int32_t avvikMM){
 	U_P = KP_1 * avvikMM;
 
 	// I ledd
-	U_I_IntegralProsent = U_I_foeregaaande + (avvikMM+avvikfoeregaaande)/2;
+	U_I_IntegralProsent = U_I_foeregaaande + (avvikMM+avvik_foeregaaande)/2;
 	U_I_Integral = U_I_IntegralProsent;
 	if (U_I_Integral > IMAX){
 		U_I_Integral = IMAX;
