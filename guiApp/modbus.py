@@ -10,6 +10,7 @@ from tools import (
     float_from_registers,
     float_to_registers,
     int32_from_registers,
+    int32_to_registers,
     volt_to_mm,
 )
 
@@ -35,8 +36,8 @@ class ModBusWorker(QThread):
         if not self.start_time:
             self.start_time = time.time()
             
-    def sendNyRef(self, ref:int):
-        self.pending_referanse = ref
+    def sendREF(self, ref:int):
+        self.pending_referanse = int32_to_registers(ref)
     
     def sendPID(self,p:float, i:float, d:float):
         p = float_to_registers(p)
@@ -74,6 +75,16 @@ class ModBusWorker(QThread):
                         AppLogger.log("Error in reading holding registe 20")
                         continue
                         
+                    result_referanse = self.client.read_holding_registers(
+                        address=46, count=2, device_id=10
+                    )
+
+                    if result_referanse.isError():
+                        # Modbus-specific error (e.g., Exception Response from uC)
+                        self.connection_status.emit(False)
+                        AppLogger.log("Error in reading holding registe 46")
+                        continue
+
                     result_sensor = self.client.read_holding_registers(
                         address=30, count=1, device_id=10
                     )
@@ -112,16 +123,18 @@ class ModBusWorker(QThread):
                     i = float_from_registers(result_pid.registers[2:4])
                     d = float_from_registers(result_pid.registers[4:6])
                     paadrag = int32_from_registers(result_paadrag.registers[0:2])
+                    referanse = int32_from_registers(result_referanse.registers[0:2])
 
                     new_data = MeasurementData(
                             time=time_ran,
                             aksel=[x,y,z],
                             sensor_mm=round(sensor_mm,1),
                             paadrag = paadrag,
+                            referanse=referanse,
                             pid=[p,i,d],
                             )
                     self.data_received.emit(new_data)
-                    AppLogger.log(f"Millimeter: {round(sensor_mm,1)} |  PID ( {p}, {i}, {d}) | U(t) {paadrag}")
+                    AppLogger.log(f"Millimeter: {round(sensor_mm,1)} |  PID ( {p}, {i}, {d}) | referanse {referanse}")
 
                     ## Skriv til PID register
                     if self.pending_pid is not None:
@@ -136,7 +149,7 @@ class ModBusWorker(QThread):
 
                     if self.pending_referanse is not None:
                          result_write = self.client.write_registers(
-                                    address=60,
+                                    address=46,
                                     values=self.pending_referanse,
                                     device_id=10
                                 )

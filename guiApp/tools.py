@@ -45,6 +45,7 @@ class MeasurementData:
     aksel: list[int]
     sensor_mm: float
     paadrag: int
+    referanse: int
     pid: list[int]
 
 if __name__ == "__main__":
