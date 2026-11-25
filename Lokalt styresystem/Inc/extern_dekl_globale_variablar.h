@@ -16,7 +16,7 @@
 extern volatile int32_t reguleringspaadrag;
 extern volatile int16_t retning;
 
-extern volatile uint32_t referanseMM;
+extern volatile int32_t referanseMM;
 extern volatile float sensorMaaling;
 extern volatile int32_t avvikMM;
 

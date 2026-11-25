@@ -17,12 +17,12 @@
 volatile int32_t reguleringspaadrag = 0;
 volatile int16_t retning = 0;
 
-volatile uint32_t referanseMM = 300; // 30 cm
+volatile int32_t referanseMM = 300; // 30 cm
 volatile float sensorMaaling = 0.0f;
 volatile int32_t avvikMM = 0.0f;
 
 volatile float KP_1 = 5000.0f;
-volatile float KI_1 = 1.0f;
+volatile float KI_1 = 0.0f;
 volatile float KD_1 = 1.0f;
 
 volatile int32_t U_P = 0;
