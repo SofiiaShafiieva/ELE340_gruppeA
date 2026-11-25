@@ -30,6 +30,7 @@ volatile int32_t U_I = 0;
 volatile int32_t U_I_foeregaaande = 0;
 volatile int32_t U_I_Integral = 0;
 volatile int32_t U_I_IntegralProsent = 0;
+volatile int32_t U_D = 0;
 
 // For ADC3
 //------------------------------------------------------

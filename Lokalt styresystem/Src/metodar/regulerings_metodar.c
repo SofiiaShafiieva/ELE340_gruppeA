@@ -100,6 +100,10 @@ float adc_to_mm(uint16_t adc_verdi){
 
 int32_t PID_regulator(int32_t avvikMM){
 	static int32_t avvik_foeregaaande = 0;
+	static int32_t avvik_filtrert = 0;
+	static int32_t avvik_filtrert_foeregaaande = 0;
+	static float alfa1 = 0.941f;
+
 	// P ledd
 	U_P = KP_1 * avvikMM;
 
@@ -118,6 +122,8 @@ int32_t PID_regulator(int32_t avvikMM){
 	U_I = (KI_1 * U_I_Integral)/SAMPLINGS_FREKVENS;
 
 	// D ledd
+	avvik_filtrert = alfa1 * avvik_filtrert_foeregaaande + (1-alfa1)*avvikMM;
+	U_D = -KD_1*(avvik_filtrert - avvik_filtrert_foeregaaande) /SAMPLINGS_FREKVENS;
 
 
 	// Samlet paadrag

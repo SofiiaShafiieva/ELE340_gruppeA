@@ -29,6 +29,7 @@ extern volatile int32_t U_I;
 extern volatile int32_t U_I_foeregaaande;
 extern volatile int32_t U_I_Integral;
 extern volatile int32_t U_I_IntegralProsent;
+extern volatile int32_t U_D;
 
 // For ADC3
 //------------------------------------------------------
