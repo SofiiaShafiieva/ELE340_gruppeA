@@ -208,7 +208,8 @@ int main(void)  {
                 }
                 retning = direction;
                 TIM3_EndreFrekvens_reg(frequency);
-                referanseMM = modbus.holding_registers[MB_REG_REFERANCE_DIST];
+                referanseMM = ReadInt32FromRegisters(&modbus, MB_REG_REFERANCE_DIST);
+                avvikMM = ReadInt32FromRegisters(&modbus, MB_REG_AVVIK);
             }
 
         	BLE_poll();
@@ -229,6 +230,7 @@ int main(void)  {
                     sensorMaaling = adc_to_mm(adc3_verdi);
                     sensorMaaling = (int32_t)sensorMaaling;
                     avvikMM = (int32_t)(referanseMM - sensorMaaling);
+                    WriteUint32ToRegisters(&modbus, (uint32_t)avvikMM, MB_REG_AVVIK);
 
                     /* Continuous dead zone: no 50000-Hz step at 10 mm when Kp=5000. */
                     int32_t regulator_error = avvikMM;
@@ -236,6 +238,7 @@ int main(void)  {
                     else if (regulator_error < -10) regulator_error += 10;
                     else regulator_error = 0;
                     reguleringspaadrag = regulator_error == 0 ? 0 : PID_regulator(regulator_error);
+                    reguleringspaadrag = PID_regulator(regulator_error);
 
                     /* Publish one complete signed command per new measurement. */
                     WriteUint32ToRegisters(&modbus, (uint32_t)reguleringspaadrag,

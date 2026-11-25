@@ -34,7 +34,6 @@
 #define MB_REG_Y_SENSOR_DATA 22
 #define MB_REG_Z_SENSOR_DATA 24
 
-#define MB_REG_REFERANCE_DIST 28
 #define MB_REG_DISTANCE_RAW 30
 #define MB_REG_DISTNACE_MM  31
 #define MB_REG_MOTOR_CONTROL_SIGNAL 33
@@ -45,15 +44,20 @@
 #define MB_REG_KP 40
 #define MB_REG_KI 42
 #define MB_REG_KD 44
+#define MB_REG_REFERANCE_DIST 46 /* int32, high word first; registers 46-47 */
+#define MB_REG_AVVIK 48 /* int32 sensor error, high word first; registers 48-49 */
 
 //sync av active tilstand
 #define MB_REG_ACTIVE_SYNC 50
 #define MB_REG_ACTIVE_REV 51
 
-// Three records: float (2), logical revision (2), origin (1).
+// Four records: value bits (2), logical revision (2), origin (1).
+// Kp/Ki/Kd are float32; reference is int32.
 #define MB_REG_PID_SYNC 52
 #define MB_PID_RECORD_REGISTERS 5
-#define MB_PID_SYNC_REGISTERS 15
+#define MB_PID_FLOAT_COUNT 3
+#define MB_PID_PARAMETER_COUNT 4
+#define MB_PID_SYNC_REGISTERS (MB_PID_PARAMETER_COUNT * MB_PID_RECORD_REGISTERS)
 #define MB_PID_REPLY_BYTES (2 * MB_PID_SYNC_REGISTERS)
 
 
@@ -111,5 +115,7 @@ void WriteFloatToRegisters(ModbusRTU_t *modbus, float value, uint16_t mb_registe
 void ModbusRTU_SyncPID(ModbusRTU_t *modbus);
 uint8_t ModbusRTU_SetPID(ModbusRTU_t *modbus, float kp, float ki, float kd);
 float ReadFloatFromRegisters(ModbusRTU_t *modbus, uint16_t mb_register);
+int32_t ReadInt32FromRegisters(ModbusRTU_t *modbus, uint16_t mb_register);
+void ModbusRTU_SetReference(ModbusRTU_t *modbus, int32_t value);
 
 #endif /* MODBUSRTU_H_ */

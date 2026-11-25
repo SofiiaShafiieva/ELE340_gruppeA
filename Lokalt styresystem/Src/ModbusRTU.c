@@ -38,6 +38,7 @@ float Kp_new;
 float Ki_new;
 float Kd_new;
 extern volatile uint16_t active;
+extern volatile int32_t referanseMM;
 
 
 
@@ -69,6 +70,7 @@ void Modbus_init(ModbusRTU_t *modbus,uint16_t slave_id,uint8_t PC_slave_id){
 	WriteFloatToRegisters(modbus, settings.Kp, MB_REG_KP);
 	WriteFloatToRegisters(modbus, settings.Ki, MB_REG_KI);
 	WriteFloatToRegisters(modbus, settings.Kd, MB_REG_KD);
+	WriteUint32ToRegisters(modbus, (uint32_t)referanseMM, MB_REG_REFERANCE_DIST);
 	modbus_mode = (ModbusMode_t)settings.mode;
 	ModbusRTU_InitPID(modbus);
 
@@ -97,6 +99,13 @@ float ReadFloatFromRegisters(ModbusRTU_t *modbus, uint16_t mb_register)
     memcpy(&value, &bits, sizeof(value));
     return value;
 }
+int32_t ReadInt32FromRegisters(ModbusRTU_t *modbus, uint16_t mb_register)
+{
+    uint32_t bits = ((uint32_t)modbus->holding_registers[mb_register] << 16U) |
+                    modbus->holding_registers[mb_register + 1];
+    return (int32_t)bits;
+}
+
 // TODO: alternative functions: WriteFloatToRegister, ReadInt32FromRegisters, ReadFloatFromRegisters
 // Float is 32 bits
 
@@ -233,7 +242,7 @@ typedef struct {
     uint16_t origin;
 } ModbusPIDRecord;
 
-static ModbusPIDRecord pid_records[3];
+static ModbusPIDRecord pid_records[MB_PID_PARAMETER_COUNT];
 static uint32_t pid_clock;
 static uint8_t pid_initialized;
 static uint8_t pid_push_pending;
@@ -241,7 +250,9 @@ static uint8_t pid_need_read = 1;
 static uint8_t settings_dirty;
 static uint32_t settings_changed_at;
 static uint32_t settings_last_attempt;
-static const uint16_t pid_addresses[3] = { MB_REG_KP, MB_REG_KI, MB_REG_KD };
+static const uint16_t pid_addresses[MB_PID_PARAMETER_COUNT] = {
+    MB_REG_KP, MB_REG_KI, MB_REG_KD, MB_REG_REFERANCE_DIST
+};
 
 static uint32_t ModbusRTU_PIDBits(ModbusRTU_t *modbus, uint16_t address)
 {
@@ -274,15 +285,19 @@ static void ModbusRTU_PIDUpdateSettings(ModbusRTU_t *modbus)
     Kp_new = ReadFloatFromRegisters(modbus, MB_REG_KP);
     Ki_new = ReadFloatFromRegisters(modbus, MB_REG_KI);
     Kd_new = ReadFloatFromRegisters(modbus, MB_REG_KD);
-    settings.Kp = Kp_new;
-    settings.Ki = Ki_new;
-    settings.Kd = Kd_new;
-    ModbusRTU_SettingsChanged();
+    if (memcmp(&settings.Kp, &Kp_new, sizeof(Kp_new)) ||
+        memcmp(&settings.Ki, &Ki_new, sizeof(Ki_new)) ||
+        memcmp(&settings.Kd, &Kd_new, sizeof(Kd_new))) {
+        settings.Kp = Kp_new;
+        settings.Ki = Ki_new;
+        settings.Kd = Kd_new;
+        ModbusRTU_SettingsChanged();
+    }
 }
 
 static void ModbusRTU_PIDPublish(ModbusRTU_t *modbus)
 {
-    for (uint8_t i = 0; i < 3; i++) {
+    for (uint8_t i = 0; i < MB_PID_PARAMETER_COUNT; i++) {
         uint16_t a = MB_REG_PID_SYNC + i * MB_PID_RECORD_REGISTERS;
         modbus->holding_registers[a]     = (uint16_t)(pid_records[i].bits >> 16);
         modbus->holding_registers[a + 1] = (uint16_t)pid_records[i].bits;
@@ -290,16 +305,17 @@ static void ModbusRTU_PIDPublish(ModbusRTU_t *modbus)
         modbus->holding_registers[a + 3] = (uint16_t)pid_records[i].revision;
         modbus->holding_registers[a + 4] = pid_records[i].origin;
     }
+    referanseMM = ReadInt32FromRegisters(modbus, MB_REG_REFERANCE_DIST);
 }
 
 void ModbusRTU_SyncPID(ModbusRTU_t *modbus)
 {
     uint8_t changed = 0;
     if (!pid_initialized) ModbusRTU_InitPID(modbus);
-    for (uint8_t i = 0; i < 3; i++) {
+    for (uint8_t i = 0; i < MB_PID_PARAMETER_COUNT; i++) {
         uint32_t bits = ModbusRTU_PIDBits(modbus, pid_addresses[i]);
         if (bits == pid_records[i].bits) continue;
-        if (!ModbusRTU_PIDFinite(bits) || pid_clock == UINT32_MAX) {
+        if ((i < MB_PID_FLOAT_COUNT && !ModbusRTU_PIDFinite(bits)) || pid_clock == UINT32_MAX) {
             WriteUint32ToRegisters(modbus, pid_records[i].bits, pid_addresses[i]);
             continue;
         }
@@ -328,6 +344,12 @@ uint8_t ModbusRTU_SetPID(ModbusRTU_t *modbus, float kp, float ki, float kd)
     return 1;
 }
 
+void ModbusRTU_SetReference(ModbusRTU_t *modbus, int32_t value)
+{
+    WriteUint32ToRegisters(modbus, (uint32_t)value, MB_REG_REFERANCE_DIST);
+    ModbusRTU_SyncPID(modbus);
+}
+
 static int ModbusRTU_PIDCompare(const ModbusPIDRecord *a, const ModbusPIDRecord *b)
 {
     if (a->revision != b->revision) return a->revision > b->revision ? 1 : -1;
@@ -338,20 +360,20 @@ static int ModbusRTU_PIDCompare(const ModbusPIDRecord *a, const ModbusPIDRecord 
 /* Validate the complete snapshot before applying any of its coefficients. */
 static uint8_t ModbusRTU_PIDMerge(ModbusRTU_t *modbus, const uint16_t *words)
 {
-    ModbusPIDRecord incoming[3];
+    ModbusPIDRecord incoming[MB_PID_PARAMETER_COUNT];
     uint8_t changed = 0;
     uint8_t push = 0;
-    for (uint8_t i = 0; i < 3; i++) {
+    for (uint8_t i = 0; i < MB_PID_PARAMETER_COUNT; i++) {
         uint8_t j = i * MB_PID_RECORD_REGISTERS;
         incoming[i].bits = ((uint32_t)words[j] << 16) | words[j + 1];
         incoming[i].revision = ((uint32_t)words[j + 2] << 16) | words[j + 3];
         incoming[i].origin = words[j + 4];
-        if (!ModbusRTU_PIDFinite(incoming[i].bits) ||
+        if ((i < MB_PID_FLOAT_COUNT && !ModbusRTU_PIDFinite(incoming[i].bits)) ||
             incoming[i].origin < 1 || incoming[i].origin > 2) return 0;
         if (ModbusRTU_PIDCompare(&incoming[i], &pid_records[i]) == 0 &&
             incoming[i].bits != pid_records[i].bits) return 0;
     }
-    for (uint8_t i = 0; i < 3; i++) {
+    for (uint8_t i = 0; i < MB_PID_PARAMETER_COUNT; i++) {
         int order = ModbusRTU_PIDCompare(&incoming[i], &pid_records[i]);
         if (incoming[i].revision > pid_clock) pid_clock = incoming[i].revision;
         if (order > 0) {
@@ -373,11 +395,11 @@ static uint8_t ModbusRTU_Overlap(uint16_t start, uint16_t count, uint16_t a, uin
     return start < (uint32_t)a + n && (uint32_t)start + count > a;
 }
 
-/* A float must be written as a complete register pair in one FC16 transaction. */
+/* Each float32/int32 parameter needs a complete pair in one FC16 transaction. */
 static uint8_t ModbusRTU_ValidatePIDWrite(const uint8_t *frame, uint16_t start,
                                         uint16_t count)
 {
-    for (uint8_t i = 0; i < 3; i++) {
+    for (uint8_t i = 0; i < MB_PID_PARAMETER_COUNT; i++) {
         uint16_t a = pid_addresses[i];
         if (!ModbusRTU_Overlap(start, count, a, 2)) continue;
         if (frame[1] != write_multiple_holding_registers || start > a ||
@@ -385,7 +407,7 @@ static uint8_t ModbusRTU_ValidatePIDWrite(const uint8_t *frame, uint16_t start,
         uint16_t j = 7 + 2 * (a - start);
         uint32_t bits = ((uint32_t)frame[j] << 24) | ((uint32_t)frame[j + 1] << 16) |
                         ((uint32_t)frame[j + 2] << 8) | frame[j + 3];
-        if (!ModbusRTU_PIDFinite(bits)) return 0;
+        if (i < MB_PID_FLOAT_COUNT && !ModbusRTU_PIDFinite(bits)) return 0;
     }
     return 1;
 }
@@ -399,9 +421,9 @@ static void ModbusRTU_InitPID(ModbusRTU_t *modbus)
     pid_need_read = 1;
     settings_dirty = 0;
     settings_last_attempt = tick;
-    for (uint8_t i = 0; i < 3; i++) {
+    for (uint8_t i = 0; i < MB_PID_PARAMETER_COUNT; i++) {
         pid_records[i].bits = ModbusRTU_PIDBits(modbus, pid_addresses[i]);
-        if (!ModbusRTU_PIDFinite(pid_records[i].bits)) {
+        if (i < MB_PID_FLOAT_COUNT && !ModbusRTU_PIDFinite(pid_records[i].bits)) {
             pid_records[i].bits = 0;
             WriteUint32ToRegisters(modbus, 0, pid_addresses[i]);
             corrected = 1;
@@ -487,7 +509,7 @@ void ModbusRTU_MasterTask(ModbusRTU_t *modbus)
            TELEMETRY_MS = 100, CONTROL_HEARTBEAT_MS = 50 };
     static uint8_t waiting, remote_known;
     static uint8_t control_known, background_after_control;
-    static uint32_t last_state_at, last_pid_at, last_accel_at, last_distance_at;
+    static uint32_t last_state_at, last_pid_at, last_accel_at, last_distance_at, last_error_at;
     static uint32_t last_control_ack_at, confirmed_control_bits, sent_control_bits;
     static uint32_t checked_start_number, state_read_command_number;
     static uint8_t state_read_checks_start;
@@ -606,7 +628,8 @@ void ModbusRTU_MasterTask(ModbusRTU_t *modbus)
     uint8_t pid_due = (uint32_t)(tick - last_pid_at) >= PID_POLL_MS;
     uint8_t accel_due = (uint32_t)(tick - last_accel_at) >= TELEMETRY_MS;
     uint8_t distance_due = (uint32_t)(tick - last_distance_at) >= TELEMETRY_MS;
-    uint8_t background_due = pid_push_pending || pid_due || accel_due || distance_due;
+    uint8_t reg_error = (uint32_t)(tick - last_error_at) >= TELEMETRY_MS;
+    uint8_t background_due = pid_push_pending || pid_due || reg_error || accel_due || distance_due;
     uint8_t start_needs_snapshot = sensor_command_pending && active == 1 &&
         checked_start_number != sensor_command_number;
 
@@ -652,6 +675,15 @@ void ModbusRTU_MasterTask(ModbusRTU_t *modbus)
         function = read_holding_registers;
         address = MB_REG_PID_SYNC;
         value = MB_PID_SYNC_REGISTERS;
+        background_after_control = 0;
+    } else if (reg_error) {
+        function = write_multiple_holding_registers;
+        address = MB_REG_AVVIK;
+        value = 2;
+        uint32_t error_bits = ModbusRTU_PIDBits(modbus, MB_REG_AVVIK);
+        registers[0] = (uint16_t)(error_bits >> 16);
+        registers[1] = (uint16_t)error_bits;
+        last_error_at = tick;
         background_after_control = 0;
     } else if (accel_due) {
         function = write_multiple_holding_registers;
