@@ -283,9 +283,9 @@ void CAT24_SetDefaults(void)
     settings.magic = CAT24_MAGIC;
     settings.mode = sensor_node;
 
-    settings.Kp = 1.5f;
-    settings.Ki = 0.25f;
-    settings.Kd = 0.125f;
+    settings.Kp = 5000.0f;
+    settings.Ki = 0.0f;
+    settings.Kd = 1.0f;
 
     settings.avstand_offset = 123;
     settings.avstand_scale = 456;
