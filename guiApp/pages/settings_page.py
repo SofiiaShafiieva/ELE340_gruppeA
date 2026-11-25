@@ -130,11 +130,13 @@ class SettingPage(QWidget):
         ModBusThread.sendPID(p,i,d)
         
     def handleREFUpdate(self):
+        self.referanse_input.setText(str(self.referanse))
         print("referanse hentet")
 
     def handleREFSave(self):
         ny_referanse = self.referanse_input.text()
-        print(f"Ny ref: {ny_referanse}")
+
+        ModBusThread.sendREF(int(ny_referanse))
 
     def handleSave(self):
         p = self.p_ledd.text()
@@ -172,6 +174,7 @@ class SettingPage(QWidget):
 
     def updateSettings(self, data: MeasurementData):
         pid = data.pid
+        self.referanse = data.referanse
         self.p = pid[0]
         self.i = pid[1]
         self.d = pid[2]
