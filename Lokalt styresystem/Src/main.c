@@ -238,6 +238,7 @@ int main(void)  {
                     else if (regulator_error < -10) regulator_error += 10;
                     else regulator_error = 0;
                     reguleringspaadrag = regulator_error == 0 ? 0 : PID_regulator(regulator_error);
+                    reguleringspaadrag = PID_regulator(regulator_error);
 
                     /* Publish one complete signed command per new measurement. */
                     WriteUint32ToRegisters(&modbus, (uint32_t)reguleringspaadrag,

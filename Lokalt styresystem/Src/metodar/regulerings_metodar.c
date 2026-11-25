@@ -100,9 +100,10 @@ float adc_to_mm(uint16_t adc_verdi){
 
 int32_t PID_regulator(int32_t avvikMM){
 	static int32_t avvik_foeregaaande = 0;
-	static int32_t avvik_filtrert = 0;
-	static int32_t avvik_filtrert_foeregaaande = 0;
+	static int32_t sensorMaaling_filtrert = 0;
+	static int32_t sensorMaaling_filtrert_foeregaaande = 0;
 	static float alfa1 = 0.941f;
+	static int32_t sensorMaaling_foeregaaande = 0;
 
 	// P ledd
 	U_P = KP_1 * avvikMM;
@@ -122,12 +123,14 @@ int32_t PID_regulator(int32_t avvikMM){
 	U_I = (KI_1 * U_I_Integral)/SAMPLINGS_FREKVENS;
 
 	// D ledd
-	avvik_filtrert = alfa1 * avvik_filtrert_foeregaaande + (1-alfa1)*avvikMM;
-	U_D = -KD_1*(avvik_filtrert - avvik_filtrert_foeregaaande) /SAMPLINGS_FREKVENS;
+	sensorMaaling_filtrert = alfa1 * sensorMaaling_filtrert_foeregaaande + (1-alfa1)*sensorMaaling;
+	U_D = KD_1*(sensorMaaling - sensorMaaling_foeregaaande) /SAMPLINGS_FREKVENS;
+	sensorMaaling_filtrert_foeregaaande = sensorMaaling_filtrert;
+
 
 
 	// Samlet paadrag
-	int32_t Paadrag = U_P + U_I;
+	int32_t Paadrag = U_P + U_I + U_D;
 	/*if(Paadrag<5000){
 		Paadrag = 5000;
 	}
