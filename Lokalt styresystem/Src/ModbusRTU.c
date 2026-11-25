@@ -5,8 +5,10 @@
  *      Author: sofiiashafiieva
  */
 
-#include "ModbusRTU.h"
-#include "CAT24.h"
+
+#include"ModbusRTU.h"
+#include"CAT24.h"
+#include <string.h>
 
 // Some functions and external variables that we need
 extern void USART2_skriv(uint8_t ch);
@@ -72,8 +74,16 @@ void WriteUint32ToRegisters(ModbusRTU_t *modbus, uint32_t value,
   modbus->holding_registers[mb_register + 1] = (uint16_t)(value & 0xFFFF);
 }
 
-// TODO: alternative functions: WriteFloatToRegister, ReadInt32FromRegisters,
-// ReadFloatFromRegisters Float is 32 bits
+void WriteFloatToRegisters(ModbusRTU_t *modbus,float value,uint16_t mb_register){
+	  uint32_t bits;
+	  memcpy(&bits, &value, sizeof(bits));
+	  modbus->holding_registers[mb_register]     = (uint16_t)(bits >> 16);
+	  modbus->holding_registers[mb_register + 1] = (uint16_t)bits;
+}
+// TODO: alternative functions: WriteFloatToRegister, ReadInt32FromRegisters, ReadFloatFromRegisters
+// Float is 32 bits
+
+
 
 // CRC computation needs to check bitwise failures during transmission
 // Standard part of ModbusRTU protocol (CRC16)
@@ -359,7 +369,45 @@ void ModbusRTU_MasterTask(ModbusRTU_t *modbus) {
         waiting = 0;
         need_state = 1;
         finished_at = tick;
-      }
+        return;
+    }
+    if ((uint32_t)(tick - finished_at) < 5u) return;
+    if ((uint32_t)(tick - mb_uart3_last_rx_tick) < 5u) return;
+    ModbusRTU_ReleaseRxSensor();
+
+    command_sent = 0;
+    if (need_state || !remote_known || (!sensor_command_pending && next == 0)) {
+        function = read_holding_registers;
+        address = MB_REG_ACTIVE_SYNC;
+        value = 2;
+        next = 1;
+    } else if (sensor_command_pending) {
+        function = write_multiple_holding_registers;
+        address = MB_REG_ACTIVE_SYNC;
+        value = 2;
+        registers[0] = sent_value = active;
+        registers[1] = sent_revision = remote_revision;
+        sent_command_number = sensor_command_number;
+        command_sent = 1;
+    } else if (next == 1) {
+        function = write_multiple_holding_registers;
+        address = MB_REG_X_SENSOR_DATA;
+        value = 6;
+        for (uint8_t i = 0; i < 6; i++) registers[i] = modbus->holding_registers[address + i];
+        next = 2;
+    } else if (next==2){
+    	function = write_multiple_holding_registers;
+    	address = MB_REG_MOTOR_CONTROL_SIGNAL;
+    	value = 2;
+    	for (uint8_t i = 0; i < 2; i++) registers[i] = modbus->holding_registers[address + i];
+    	next = 3;
+    }
+    	else{
+        function = write_single_holding_register;
+        address = MB_REG_DISTANCE_RAW;
+        value = ADC3_les_reg();
+        modbus->holding_registers[address] = distance_reg = value;
+        next = 0;
     }
   }
 

@@ -14,8 +14,16 @@
 
 
 // For Strying av motor / endre frekvens / regulering
-volatile uint32_t reguleringsparameter = 0;
+volatile int32_t reguleringspaadrag = 0;
 volatile int16_t retning = 0;
+
+volatile uint32_t referanseMM = 300; // 50 cm
+volatile float sensorMaaling = 0.0f;
+volatile int32_t avvikMM = 0.0f;
+
+volatile uint32_t KP_1 = 1;
+volatile uint32_t KI_1 = 1;
+volatile uint32_t KD_1 = 1;
 
 // For ADC3
 //------------------------------------------------------
