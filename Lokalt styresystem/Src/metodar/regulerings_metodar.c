@@ -11,6 +11,11 @@
 
 #include <extern_dekl_globale_variablar.h>
 
+#define IMAX  200
+#define IMIN  -200
+#define SAMPLINGS_FREKVENS 100
+
+
 typedef struct{
 	uint16_t adc;
 	float mm;
@@ -81,9 +86,34 @@ float adc_to_mm(uint16_t adc_verdi){
 
 
 int32_t PID_regulator(int32_t avvikMM){
-	int32_t U_P = KP_1 * avvikMM;
+	// P ledd
+	U_P = KP_1 * avvikMM;
 
-	int32_t Paadrag = U_P;
+	// I ledd
+	U_I_IntegralProsent = U_I_foeregaaande*100 + avvikMM;
+	U_I_Integral = U_I_IntegralProsent/SAMPLINGS_FREKVENS;
+	if (U_I_Integral > IMAX){
+		U_I_Integral = IMAX;
+	} else if (U_I_Integral < IMIN){
+		U_I_Integral = IMIN;
+	}else if(avvikMM == 0){
+		U_I_Integral = 0;
+	}
+
+	U_I_foeregaaande = U_I_Integral;
+	U_I = KI_1 * U_I_Integral;
+
+	// D ledd
+
+
+	// Samlet paadrag
+	int32_t Paadrag = U_P + U_I;
+	/*if(Paadrag<5000){
+		Paadrag = 5000;
+	}
+	else if(Paadrag>250000){
+		Paadrag = 250000;
+	}*/
 	return ((int32_t)Paadrag);
 
 

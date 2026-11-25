@@ -195,7 +195,7 @@ void TIM3_Oppstart_reg(void) {
 
 	TIM3Oppsett.TIM_CounterMode = TIM_CounterMode_Up; // telleren teller oppover
 
-	TIM3Oppsett.TIM_Period = 124; //Placeholder, denne skal endres av PID-regulator
+	TIM3Oppsett.TIM_Period = 72000000; //Placeholder, denne skal endres av PID-regulator
 
 	TIM3Oppsett.TIM_ClockDivision = 0; // Ikke relevant
 
@@ -226,6 +226,7 @@ void TIM3_Oppstart_reg(void) {
 }
 
 void TIM3_EndreFrekvens_reg(uint32_t reguleringsparameter){
+
 	uint32_t T; // periode
 	// Periodetid = PSC * ARR / 72MHz
 	// Periodetid = 1/reguleringsparameter
@@ -238,17 +239,31 @@ void TIM3_EndreFrekvens_reg(uint32_t reguleringsparameter){
     // klokkefrekvens blir da resultatet av denne delingen. f_TIM4 = f / (PSC + 1)
 
     TIM3->PSC = 0x0;
+	//TIM3->PSC = 71;
 
     // Setter auto-reload, aka. hvor langt skal vi telle
+    if(reguleringsparameter == 0){
+
+    	T = 72000000;
+    }
+    else{
     T = 72000000 / reguleringsparameter;
+    }
+    if(T == 0){
+    	T = 72;
+    }
     TIM3->ARR = T - 1;
+    //TIM3->ARR = 249;
 
     // Setter capture compare verdi nr. 1 for TIM4. Dette er hvor langt timeren skal telle mens
     // utgangen er høy. (Setter Duty Cycle)
     TIM3->CCR1 = T/2; // (D = 50%)
+if (reguleringsparameter ==0){
+	TIM3->CCR1 = T-1;
+}
 
     TIM3->EGR = TIM_EGR_UG;
-    TIM_Cmd(TIM3, ENABLE);
+    //TIM_Cmd(TIM3, ENABLE);
 
 
 }

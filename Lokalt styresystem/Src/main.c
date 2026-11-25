@@ -106,38 +106,7 @@ int main(void)  {
 
 	while(1) {
 
-		if(adc3_sample_flag){
-			adc3_sample_flag = 0;
-//if (GPIOA->IDR & GPIO_Pin_0){
-//	reguleringsparameter += 10;
-//}
-			//reguleringspaadrag = 20000;
-			adc3_verdi = ADC3_les_reg();
 
-			sensorMaaling = adc_to_mm(adc3_verdi);
-			sensorMaaling = (int32_t)sensorMaaling;
-			avvikMM = ((int32_t)(referanseMM - sensorMaaling));
-
-			reguleringspaadrag = PID_regulator(avvikMM);
-
-
-			if (reguleringspaadrag > 0){
-				retning = -1;
-
-			}
-			else{
-				retning = 1;
-				reguleringspaadrag = reguleringspaadrag * (-1);
-			}
-			if (retning>0){
-				GPIOB->ODR |= GPIO_Pin_5;
-			}
-			else if (retning<0){
-				GPIOB->ODR &= ~(GPIO_Pin_5);
-			}
-			TIM3_EndreFrekvens_reg(reguleringspaadrag);
-
-		}
 
 
 		if(oppdater_diodar) {  // Blir gjort kvart 200. msek, sjå fila avbrotsmetodar
@@ -220,7 +189,32 @@ int main(void)  {
 
         	if (modbus.holding_registers[MB_REG_MODE] == motor_node) {
         	    ModbusRTUSlaveMotorTask(&modbus);
+        	    reguleringspaadrag = (int32_t)(
+        	        ((uint32_t)modbus.holding_registers[MB_REG_MOTOR_CONTROL_SIGNAL] << 16U) |
+        	        modbus.holding_registers[MB_REG_MOTOR_CONTROL_SIGNAL + 1]
+        	    );
+        	    if (reguleringspaadrag > 0){
+						retning = 1;
+
+					}
+					else{
+						retning = -1;
+						reguleringspaadrag = reguleringspaadrag * (-1);
+					}
+					if (retning>0){
+						GPIOB->ODR |= GPIO_Pin_5;
+						//GPIOB->ODR &= ~(GPIO_Pin_5);
+					}
+					else if (retning<0){
+						GPIOB->ODR &= ~(GPIO_Pin_5);
+						//GPIOB->ODR |= GPIO_Pin_5;
+					}
+        	    TIM3_EndreFrekvens_reg(reguleringspaadrag);
+
+
+
         	}
+
         	BLE_poll();
         	uint8_t command[BLE_MAX_DATA];
         	uint8_t command_length;
@@ -233,16 +227,61 @@ int main(void)  {
 
         	if (modbus.holding_registers[MB_REG_MODE] == sensor_node) {
         	    ModbusRTU_MasterTask(&modbus);
-        	}
 
-        	if ((uint32_t)(tick - now) > 100u) {
-        	    now = tick;
-        	    GATT_Table_UpdateUptime();
-        	    GATT_Table_UpdateAccelSens((int32_t)a_xf_k,
-        	                              (int32_t)a_yf_k,
-        	                              (int32_t)a_zf_k);
-        	    GATT_Table_UpdateDistanceRaw(ADC3_les_reg());
-        	    GATT_Table_UpdateMode(active);
+
+        		if(adc3_sample_flag){
+        			adc3_sample_flag = 0;
+        //if (GPIOA->IDR & GPIO_Pin_0){
+        //	reguleringsparameter += 10;
+        //}
+        			//reguleringspaadrag = 20000;
+        			adc3_verdi = ADC3_les_reg();
+
+        			sensorMaaling = adc_to_mm(adc3_verdi);
+        			sensorMaaling = (int32_t)sensorMaaling;
+        			avvikMM = ((int32_t)(referanseMM - sensorMaaling));
+        			if ((avvikMM < 10) && (avvikMM > -10)){
+        				reguleringspaadrag = 0;
+        			}
+        			else{
+        				reguleringspaadrag = PID_regulator(avvikMM);
+        			}
+
+
+/*        			if (reguleringspaadrag > 0){ // relevant for motor_node
+        				retning = -1;
+
+        			}
+        			else{
+        				retning = 1;
+        				//reguleringspaadrag = reguleringspaadrag * (-1);
+        			}
+        			if (retning>0){
+        				GPIOB->ODR |= GPIO_Pin_5;
+        			}
+        			else if (retning<0){
+        				GPIOB->ODR &= ~(GPIO_Pin_5);
+        			}
+        			TIM3_EndreFrekvens_reg(reguleringspaadrag);
+*/
+        		}
+
+        	    WriteUint32ToRegisters(&modbus,reguleringspaadrag,MB_REG_MOTOR_CONTROL_SIGNAL);
+
+
+
+
+        		if ((uint32_t)(tick - now) > 100u) {
+        	        	    now = tick;
+        	        	    GATT_Table_UpdateUptime();
+        	        	    GATT_Table_UpdateAccelSens((int32_t)a_xf_k,
+        	        	                              (int32_t)a_yf_k,
+        	        	                              (int32_t)a_zf_k);
+        	        	    GATT_Table_UpdateDistanceRaw(ADC3_les_reg());
+        	        	    GATT_Table_UpdateMode(active);
+        	        	}
+
+
         	}
 
 
