@@ -1,4 +1,3 @@
-
 from PyQt6.QtGui import QFont
 from PyQt6.QtWidgets import (
     QComboBox,
@@ -8,14 +7,12 @@ from PyQt6.QtWidgets import (
     QLabel,
     QLineEdit,
     QPushButton,
-    QVBoxLayout,
     QWidget,
 )
 from serial.tools import list_ports
 
 from logger import AppLogger
 from modbus import ModBusThread
-from tools import MeasurementData
 
 
 class SettingPage(QWidget):
@@ -30,21 +27,15 @@ class SettingPage(QWidget):
         # PID
         pid_form_layout = QFormLayout()
         self.pid_label = QLabel("PID - Parameters")
-        self.p_ledd = QLineEdit("")
-        self.i_ledd = QLineEdit("")
-        self.d_ledd = QLineEdit("")
-        self.refresh_pid_btn = QPushButton("Hent Ut")
-        self.refresh_pid_btn.clicked.connect(self.handlePIDUpdate)
-        self.save_pid_btn = QPushButton("Lagre")
-        self.save_pid_btn.clicked.connect(self.handlePIDSave)
+        self.p_ledd = QLineEdit("Default")
+        self.i_ledd = QLineEdit("Demo")
+        self.d_ledd = QLineEdit("Yuuuuuo!!!")
 
         # 3. Add rows to the form (Label, Input Widget)
         pid_form_layout.addRow(self.pid_label)
         pid_form_layout.addRow("P:", self.p_ledd)
         pid_form_layout.addRow("I: ", self.i_ledd)
         pid_form_layout.addRow("D: ", self.d_ledd)
-        pid_form_layout.addRow(self.refresh_pid_btn)
-        pid_form_layout.addRow(self.save_pid_btn)
 
         main_layout.addLayout(pid_form_layout, 1, 0, 5, 6)
 
@@ -87,60 +78,13 @@ class SettingPage(QWidget):
         button_layout.addWidget(self.reset_button)
         button_layout.addWidget(self.save_button)
 
-        # main_layout.addLayout(button_layout, 11, 0, 1, 12)
-
-        # Referanse
-        
-        ref_layout = QVBoxLayout()
-        self.referanse_label = QLabel("Referanse (mm)")
-        self.referanse_input = QLineEdit()
-        self.referanse_input.setFont(QFont("Arial", 24))
-        self.referanse_input.setFixedHeight(60)
-
-        self.refresh_ref_btn = QPushButton("Hent Ut")
-        self.refresh_ref_btn.clicked.connect(self.handleREFUpdate)
-        self.save_ref_btn = QPushButton("Lagre")
-        self.save_ref_btn.clicked.connect(self.handleREFSave)
-
-        ref_layout.addWidget(self.referanse_label)
-        ref_layout.addWidget(self.referanse_input)
-        ref_layout.addWidget(self.refresh_ref_btn)
-        ref_layout.addWidget(self.save_ref_btn)
-
-        ref_layout.addStretch()
-        main_layout.addLayout(ref_layout, 3, 0, 3, 3)
+        main_layout.addLayout(button_layout, 11, 0, 1, 12)
         self.setLayout(main_layout)
 
         ModBusThread.connection_status.connect(self.updateConnectionLabel)
-        ModBusThread.data_received.connect(self.updateSettings)
-
-    def handlePIDUpdate(self):
-        self.p_ledd.setText(str(self.p))
-        self.i_ledd.setText(str(self.i))
-        self.d_ledd.setText(str(self.d))
-
-    def handlePIDSave(self):
-        p = self.p_ledd.text()
-        i = self.i_ledd.text()
-        d = self.d_ledd.text()
-
-        p = float(p)
-        i = float(i)
-        d = float(d)
-        ModBusThread.sendPID(p,i,d)
-        
-    def handleREFUpdate(self):
-        print("referanse hentet")
-
-    def handleREFSave(self):
-        ny_referanse = self.referanse_input.text()
-        print(f"Ny ref: {ny_referanse}")
 
     def handleSave(self):
-        p = self.p_ledd.text()
-        i = self.i_ledd.text()
-        d = self.d_ledd.text()
-        print(f"{p}, {i}, {d}")
+        print("Saved!!!")
 
     def handleReset(self):
         print("Resttting.....!!!")
@@ -160,7 +104,6 @@ class SettingPage(QWidget):
             self.connection_port.addItem(port.device)
         AppLogger.log("Populated the port list")
 
-
     def handleConnect(self):
         if not ModBusThread.isRunning():
             ModBusThread.setConnection(
@@ -169,12 +112,6 @@ class SettingPage(QWidget):
                 running=True,
             )
             ModBusThread.start()
-
-    def updateSettings(self, data: MeasurementData):
-        pid = data.pid
-        self.p = pid[0]
-        self.i = pid[1]
-        self.d = pid[2]
 
     def handleDisconnect(self):
         if ModBusThread.isRunning():

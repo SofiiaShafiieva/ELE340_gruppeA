@@ -3,7 +3,6 @@ from PyQt6.QtGui import QFont
 from PyQt6.QtWidgets import QLabel, QVBoxLayout, QWidget
 
 from modbus import ModBusThread
-from tools import MeasurementData
 
 
 class DashboardPage(QWidget):
@@ -12,9 +11,9 @@ class DashboardPage(QWidget):
         layout = QVBoxLayout()
 
         # Title and connection info
-        self.title = QLabel("Akselerometermålinger")
+        self.title = QLabel("System Dashboard")
         self.title.setFont(QFont("Arial", 24, QFont.Weight.Bold))
-        self.connection_status = QLabel("Gå til instillinger for å koble til en node")
+        self.connection_status = QLabel("Go to settings page to connect to a node")
         self.connection_status.setStyleSheet("QLabel {color:red}")
         self.connection_status.setFont(QFont("Arial", 16, QFont.Weight.Bold))
         layout.addWidget(self.title)
@@ -71,17 +70,17 @@ class DashboardPage(QWidget):
 
     def update_connectionlabel(self, value):
         if value:
-            self.connection_status.setText("Koblet til")
+            self.connection_status.setText("Connected")
             self.connection_status.setStyleSheet("QLabel {color:green}")
         else:
-            self.connection_status = QLabel("Gå til instillinger for å koble til en node")
+            self.connection_status.setText("Go to settings page to connect to a node")
             self.connection_status.setStyleSheet("QLabel {color:red}")
 
-    def update_graph(self, data : MeasurementData):
-        self.time.append(data.time)
-        self.x_cor.append(data.aksel[0])
-        self.y_cor.append(data.aksel[1])
-        self.z_cor.append(data.aksel[2])
+    def update_graph(self, value):
+        self.time.append(value[0])
+        self.x_cor.append(value[1])
+        self.y_cor.append(value[2])
+        self.z_cor.append(value[3])
 
         self.distance_curve.setData(self.time, self.x_cor)
         self.speed_curve.setData(self.time, self.y_cor)

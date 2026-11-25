@@ -4,7 +4,6 @@ from PyQt6.QtWidgets import QLabel, QVBoxLayout, QWidget
 from pyqtgraph.Qt import QtCore
 
 from modbus import ModBusThread
-from tools import MeasurementData
 
 
 class DistancePage(QWidget):
@@ -25,7 +24,6 @@ class DistancePage(QWidget):
         self.y_cor = list()
         self.z_cor = list()
         self.sensor_mm = list()
-        self.paadrag = list()
 
         app_bg = self.palette().color(self.backgroundRole())
         graphics = pg.GraphicsLayoutWidget()
@@ -77,20 +75,22 @@ class DistancePage(QWidget):
 
     def update_connectionlabel(self, value):
         if value:
-            self.connection_status.setText("Koblet til")
+            self.connection_status.setText("Connected")
             self.connection_status.setStyleSheet("QLabel {color:green}")
         else:
-            self.connection_status = QLabel("Gå til instillinger for å koble til en node")
+            self.connection_status.setText("Go to settings page to connect to a node")
             self.connection_status.setStyleSheet("QLabel {color:red}")
 
-    def update_graph(self, data: MeasurementData):
-        self.time.append(data.time)
-        self.sensor_mm.append(data.sensor_mm)
-        self.paadrag.append(data.paadrag)
+    def update_graph(self, value):
+        self.time.append(value[0])
+        self.x_cor.append(value[1])
+        self.y_cor.append(value[2])
+        self.z_cor.append(value[3])
+        self.sensor_mm.append(value[4])
 
         self.distance_curve.setData(self.time, self.sensor_mm)
         self.speed_curve.setData(self.time, self.y_cor)
-        self.accel_curve.setData(self.time, self.paadrag)
+        self.accel_curve.setData(self.time, self.z_cor)
 
 
 if __name__ == "__main__":

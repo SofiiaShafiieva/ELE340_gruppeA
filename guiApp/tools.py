@@ -1,6 +1,3 @@
-import struct
-from dataclasses import dataclass
-
 import numpy as np
 
 DIST_MM = np.array([200, 220, 240, 260, 280, 300, 320, 340, 360, 380, 400, 420, 440, 460, 480, 500, 520, 540, 560, 580, 600, 650, 700, 750, 800, 850, 900, 950, 1000, 1050, 1100, 1150, 1200]);
@@ -15,37 +12,6 @@ def volt_to_mm(measured_volt: float) -> float:
 
     return float(np.interp(measured_volt, ADC_VERDI_V, DIST_ASC))
 
-
-def float_to_registers(value):
-    value = float(value)
-    data = struct.pack(">f", value)
-    return list(struct.unpack(">HH", data))
-
-def float_from_registers(regs):
-    data = struct.pack(">HH", regs[0], regs[1])
-    return struct.unpack(">f", data)[0] 
-
-def int32_from_registers(regs):
-    value = (regs[0] << 16) | regs[1]
-
-    if value >= 0x80000000:
-        value -= 0x100000000
-
-    return value
-
-def int32_to_registers(value):
-    value &= 0xFFFFFFFF
-    high = (value >> 16) & 0xFFFF
-    low = value & 0xFFFF
-    return [high, low]
-
-@dataclass
-class MeasurementData:
-    time: float
-    aksel: list[int]
-    sensor_mm: float
-    paadrag: int
-    pid: list[int]
 
 if __name__ == "__main__":
     print(ADC_VERDI_V)

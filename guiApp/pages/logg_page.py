@@ -51,7 +51,7 @@ class LoggPage(QWidget):
 
         self.setLayout(layout)
 
-    def handleAppend(self, formatted_message:str):
+    def handleAppend(self, formatted_message):
         self.console.appendPlainText(formatted_message)
         self.scrollToBottom()
 
@@ -68,7 +68,7 @@ class LoggPage(QWidget):
             QMessageBox.information(
                 self, "Success", f"Logfiled saved to location:\n {filepath}"
             )
-        except Exception:
+        except Exception as e:
             QMessageBox.critical(
                 self, "Failed", f"Failed to save file to location:\n {filepath}"
             )

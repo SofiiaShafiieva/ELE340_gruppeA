@@ -1,3 +1,4 @@
+import struct
 import time
 
 from pymodbus.client import ModbusSerialClient
@@ -5,18 +6,24 @@ from pymodbus.exceptions import ModbusException
 from PyQt6.QtCore import QThread, pyqtSignal
 
 from logger import AppLogger
-from tools import (
-    MeasurementData,
-    float_from_registers,
-    float_to_registers,
-    int32_from_registers,
-    volt_to_mm,
-)
+from tools import volt_to_mm
 
-SAMPLETIME = 0.5
+SAMPLETIME = 0.1
+
+def float_from_registers(regs):
+    data = struct.pack(">HH", regs[0], regs[1])
+    return struct.unpack(">f", data)[0]
+
+def int32_from_registers(regs):
+    value = (regs[0] << 16) | regs[1]
+
+    if value >= 0x80000000:
+        value -= 0x100000000
+
+    return value
 
 class ModBusWorker(QThread):
-    data_received = pyqtSignal(object)
+    data_received = pyqtSignal(list)
     connection_status = pyqtSignal(bool)
 
     def __init__(self):
@@ -25,8 +32,6 @@ class ModBusWorker(QThread):
         self.baudrate = 0
         self.running = False
         self.start_time = 0
-        self.pending_pid = None
-        self.pending_referanse = None
 
     def setConnection(self, port, baudrate, running):
         self.port = port
@@ -34,19 +39,10 @@ class ModBusWorker(QThread):
         self.running = running
         if not self.start_time:
             self.start_time = time.time()
-            
-    def sendNyRef(self, ref:int):
-        self.pending_referanse = ref
-    
-    def sendPID(self,p:float, i:float, d:float):
-        p = float_to_registers(p)
-        i = float_to_registers(i)
-        d = float_to_registers(d)
-        self.pending_pid = p + i + d 
 
     def run(self):
 
-        self.client = ModbusSerialClient(
+        client = ModbusSerialClient(
             port=self.port,
             baudrate=self.baudrate,
             bytesize=8,
@@ -57,14 +53,15 @@ class ModBusWorker(QThread):
         AppLogger.log(f"Connected to {self.port} : {self.baudrate}")
 
         while self.running:
+
             # Try to connect if not already connected
-            if not self.client.connected:
-                self.client.connect()
-            if self.client.connected:
+            if not client.connected:
+                client.connect()
+            if client.connected:
                 try:
                     # 2. Read holding registers (Address 0, quantity 5)
                     # Note: 'slave' parameter specifies the uC device address on the bus
-                    result_aksel = self.client.read_holding_registers(
+                    result_aksel = client.read_holding_registers(
                         address=20, count=6, device_id=10
                     )
 
@@ -73,8 +70,8 @@ class ModBusWorker(QThread):
                         self.connection_status.emit(False)
                         AppLogger.log("Error in reading holding registe 20")
                         continue
-                        
-                    result_sensor = self.client.read_holding_registers(
+
+                    result_sensor = client.read_holding_registers(
                         address=30, count=1, device_id=10
                     )
 
@@ -84,17 +81,10 @@ class ModBusWorker(QThread):
                         AppLogger.log("Error in reading holding register 30")
                         continue
 
-                    result_paadrag = self.client.read_holding_registers(
-                        address=33, count=2, device_id=10
-                    )
-                    if result_paadrag.isError():
-                        self.connection_status.emit(False)
-                        AppLogger.log("Error in reading holding register 33")
-                        continue
-
-                    result_pid = self.client.read_holding_registers(
+                    result_pid = client.read_holding_registers(
                         address=40, count=6, device_id=10
                     )
+
                     if result_pid.isError():
                         # Modbus-specific error (e.g., Exception Response from uC)
                         self.connection_status.emit(False)
@@ -107,54 +97,31 @@ class ModBusWorker(QThread):
                     y = int32_from_registers(result_aksel.registers[2:4])
                     z = int32_from_registers(result_aksel.registers[4:6])
                     time_ran = round(time.time() - self.start_time, 3)
-                    sensor_mm = volt_to_mm((result_sensor.registers[0]*3)/4096) # Konvertering fra adc->volt
+
+                    sensor_m_bit = result_sensor.registers[0]
+                    sensor_m_volt = (sensor_m_bit*3)/4096
+                    sensor_mm = volt_to_mm(sensor_m_volt)
+
+
                     p = float_from_registers(result_pid.registers[0:2])
                     i = float_from_registers(result_pid.registers[2:4])
                     d = float_from_registers(result_pid.registers[4:6])
-                    paadrag = int32_from_registers(result_paadrag.registers[0:2])
 
-                    new_data = MeasurementData(
-                            time=time_ran,
-                            aksel=[x,y,z],
-                            sensor_mm=round(sensor_mm,1),
-                            paadrag = paadrag,
-                            pid=[p,i,d],
-                            )
-                    self.data_received.emit(new_data)
-                    AppLogger.log(f"Millimeter: {round(sensor_mm,1)} |  PID ( {p}, {i}, {d}) | U(t) {paadrag}")
-
-                    ## Skriv til PID register
-                    if self.pending_pid is not None:
-                         result_write = self.client.write_registers(
-                                    address=40,
-                                    values=self.pending_pid,
-                                    device_id=10
-                                )
-                         if result_write.isError():
-                             AppLogger.log("Error setting PID")
-                         self.pending_pid = None
-
-                    if self.pending_referanse is not None:
-                         result_write = self.client.write_registers(
-                                    address=60,
-                                    values=self.pending_referanse,
-                                    device_id=10
-                                )
-                         if result_write.isError():
-                             AppLogger.log("Error setting Reference")
-                         self.pending_referanse = None
+                    self.data_received.emit([time_ran, x, y, z, sensor_mm,p,i,d])
+                    AppLogger.log(f"Millimeter: {sensor_mm} | volt: {sensor_m_volt} | PID ( {p}, {i}, {d})")
 
                 except ModbusException as e:
-                    # Serial/Hardware communication error<D-s>
+                    # Serial/Hardware communication error
                     self.connection_status.emit(False)
                     AppLogger.log(f"Modbus Exception: {e}")
+                    continue
             else:
                 self.connection_status.emit(False)
 
             time.sleep(SAMPLETIME)
 
             # Clean closure when thread stops
-        self.client.close()
+            client.close()
 
     def stop(self):
         self.connection_status.emit(False)
