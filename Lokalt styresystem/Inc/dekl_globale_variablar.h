@@ -22,8 +22,14 @@ volatile float sensorMaaling = 0.0f;
 volatile int32_t avvikMM = 0.0f;
 
 volatile uint32_t KP_1 = 5000;
-volatile uint32_t KI_1 = 1;
+volatile uint32_t KI_1 = 0;
 volatile uint32_t KD_1 = 1;
+
+volatile int32_t U_P = 0;
+volatile int32_t U_I = 0;
+volatile int32_t U_I_foeregaaande = 0;
+volatile int32_t U_I_Integral = 0;
+volatile int32_t U_I_IntegralProsent = 0;
 
 // For ADC3
 //------------------------------------------------------
