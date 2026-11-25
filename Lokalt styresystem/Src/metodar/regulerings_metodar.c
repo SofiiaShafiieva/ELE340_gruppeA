@@ -8,6 +8,7 @@
 
 #include <stdint.h>
 #include <stddef.h>
+#include"ModbusRTU.h"
 
 #include <extern_dekl_globale_variablar.h>
 
@@ -20,6 +21,7 @@ typedef struct{
 	uint16_t adc;
 	float mm;
 } KalibreringsPunkt;
+
 
 static const KalibreringsPunkt KalibreringsPunktar[] = {
 		  {  200, 1200.0f },
@@ -60,6 +62,17 @@ static const KalibreringsPunkt KalibreringsPunktar[] = {
 #define TABLE_SIZE (sizeof(KalibreringsPunktar) / sizeof(KalibreringsPunktar[0]))
 
 
+void Oppdater_Regulerings_Parametre(ModbusRTU_t *modbus){
+	KP_1=ReadFloatFromRegisters(modbus, MB_REG_KP);
+	KI_1=ReadFloatFromRegisters(modbus, MB_REG_KI);
+	KD_1=ReadFloatFromRegisters(modbus, MB_REG_KD);
+
+}
+
+void Oppdater_Paadrag_modbus(ModbusRTU_t *modbus,int32_t Paadrag){
+	modbus->holding_registers[MB_REG_MOTOR_CONTROL_SIGNAL]=Paadrag;
+}
+
 float adc_to_mm(uint16_t adc_verdi){
 	if(adc_verdi <= KalibreringsPunktar[0].adc){
 		return KalibreringsPunktar[0].mm;
@@ -86,12 +99,13 @@ float adc_to_mm(uint16_t adc_verdi){
 
 
 int32_t PID_regulator(int32_t avvikMM){
+	static int32_t avvik_foeregaaande = 0;
 	// P ledd
 	U_P = KP_1 * avvikMM;
 
 	// I ledd
-	U_I_IntegralProsent = U_I_foeregaaande*100 + avvikMM;
-	U_I_Integral = U_I_IntegralProsent/SAMPLINGS_FREKVENS;
+	U_I_IntegralProsent = U_I_foeregaaande + (avvikMM+avvikfoeregaaande)/2;
+	U_I_Integral = U_I_IntegralProsent;
 	if (U_I_Integral > IMAX){
 		U_I_Integral = IMAX;
 	} else if (U_I_Integral < IMIN){
@@ -101,7 +115,7 @@ int32_t PID_regulator(int32_t avvikMM){
 	}
 
 	U_I_foeregaaande = U_I_Integral;
-	U_I = KI_1 * U_I_Integral;
+	U_I = (KI_1 * U_I_Integral)/SAMPLINGS_FREKVENS;
 
 	// D ledd
 
@@ -114,6 +128,7 @@ int32_t PID_regulator(int32_t avvikMM){
 	else if(Paadrag>250000){
 		Paadrag = 250000;
 	}*/
+
 	return ((int32_t)Paadrag);
 
 
