@@ -26,6 +26,7 @@ class DistancePage(QWidget):
         self.z_cor = list()
         self.sensor_mm = list()
         self.paadrag = list()
+        self.reference = list()
 
         app_bg = self.palette().color(self.backgroundRole())
         graphics = pg.GraphicsLayoutWidget()
@@ -87,8 +88,10 @@ class DistancePage(QWidget):
         self.time.append(data.time)
         self.sensor_mm.append(data.sensor_mm)
         self.paadrag.append(data.paadrag)
+        self.reference.append(data.referanse)
 
         self.distance_curve.setData(self.time, self.sensor_mm)
+        self.distance_reference_curve.setData(self.time, self.reference)
         self.speed_curve.setData(self.time, self.y_cor)
         self.accel_curve.setData(self.time, self.paadrag)
 

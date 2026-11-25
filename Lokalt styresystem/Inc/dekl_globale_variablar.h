@@ -19,7 +19,7 @@ volatile int16_t retning = 0;
 
 volatile int32_t referanseMM = 300; // 30 cm
 volatile float sensorMaaling = 0.0f;
-volatile int32_t avvikMM = 0.0f;
+volatile int32_t avvikMM = 0;
 
 volatile float KP_1 = 5000.0f;
 volatile float KI_1 = 0.0f;
@@ -30,6 +30,7 @@ volatile int32_t U_I = 0;
 volatile int32_t U_I_foeregaaande = 0;
 volatile int32_t U_I_Integral = 0;
 volatile int32_t U_I_IntegralProsent = 0;
+volatile int32_t U_D = 0;
 
 // For ADC3
 //------------------------------------------------------
