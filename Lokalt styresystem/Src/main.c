@@ -189,36 +189,28 @@ int main(void)  {
         	ModbusRTU_SyncActive(&modbus);
         	ModbusRTU_Slave_PCTask(&modbus);
 
-        	if (modbus.holding_registers[MB_REG_MODE] == motor_node) {
-        	    ModbusRTUSlaveMotorTask(&modbus);
-        	    reguleringspaadrag = (int32_t)(
-        	        ((uint32_t)modbus.holding_registers[MB_REG_MOTOR_CONTROL_SIGNAL] << 16U) |
-        	        modbus.holding_registers[MB_REG_MOTOR_CONTROL_SIGNAL + 1]
-        	    );
-        	    if (reguleringspaadrag > 0){
-						retning = 1;
+            if (modbus.holding_registers[MB_REG_MODE] == motor_node) {
+                ModbusRTUSlaveMotorTask(&modbus);
+                reguleringspaadrag = (int32_t)(
+                    ((uint32_t)modbus.holding_registers[MB_REG_MOTOR_CONTROL_SIGNAL] << 16U) |
+                    modbus.holding_registers[MB_REG_MOTOR_CONTROL_SIGNAL + 1]
+                );
+                int16_t direction = (reguleringspaadrag > 0) - (reguleringspaadrag < 0);
+                uint32_t frequency = reguleringspaadrag < 0
+                    ? (uint32_t)(-(int64_t)reguleringspaadrag)
+                    : (uint32_t)reguleringspaadrag;
 
-					}
-					else{
-						retning = -1;
-						reguleringspaadrag = reguleringspaadrag * (-1);
-					}
-					if (retning>0){
-						GPIOB->ODR |= GPIO_Pin_5;
-						//GPIOB->ODR &= ~(GPIO_Pin_5);
-					}
-					else if (retning<0){
-						GPIOB->ODR &= ~(GPIO_Pin_5);
-						//GPIOB->ODR |= GPIO_Pin_5;
-					}
-        	    TIM3_EndreFrekvens_reg(reguleringspaadrag);
-        	    referanseMM=modbus.holding_registers[MB_REG_REFERANCE_DIST];
+                /* Stop pulses before switching the direction input. */
+                if (direction != 0 && direction != retning) {
+                    TIM3_EndreFrekvens_reg(0);
+                    if (direction > 0) GPIOB->ODR |= GPIO_Pin_5;
+                    else GPIOB->ODR &= ~GPIO_Pin_5;
+                }
+                retning = direction;
+                TIM3_EndreFrekvens_reg(frequency);
+                referanseMM = modbus.holding_registers[MB_REG_REFERANCE_DIST];
+            }
 
-
-
-        	}
-
-        	reguleringspaadrag=(modbus.holding_registers[MB_REG_MOTOR_CONTROL_SIGNAL]&0xFF<<16U)|(modbus.holding_registers[MB_REG_MOTOR_CONTROL_SIGNAL+1]&0xFF);
         	BLE_poll();
         	uint8_t command[BLE_MAX_DATA];
         	uint8_t command_length;
@@ -229,52 +221,29 @@ int main(void)  {
         	}
         	ModbusRTU_SyncActive(&modbus);
 
-        	if (modbus.holding_registers[MB_REG_MODE] == sensor_node) {
-        	    ModbusRTU_MasterTask(&modbus);
+            if (modbus.holding_registers[MB_REG_MODE] == sensor_node) {
                 Oppdater_Regulerings_Parametre(&modbus);
+                if (adc3_sample_flag) {
+                    adc3_sample_flag = 0;
+                    adc3_verdi = ADC3_les_reg();
+                    sensorMaaling = adc_to_mm(adc3_verdi);
+                    sensorMaaling = (int32_t)sensorMaaling;
+                    avvikMM = (int32_t)(referanseMM - sensorMaaling);
 
+                    /* Continuous dead zone: no 50000-Hz step at 10 mm when Kp=5000. */
+                    int32_t regulator_error = avvikMM;
+                    if (regulator_error > 10) regulator_error -= 10;
+                    else if (regulator_error < -10) regulator_error += 10;
+                    else regulator_error = 0;
+                    reguleringspaadrag = regulator_error == 0 ? 0 : PID_regulator(regulator_error);
 
-        		if(adc3_sample_flag){
-        			adc3_sample_flag = 0;
-        //if (GPIOA->IDR & GPIO_Pin_0){
-        //	reguleringsparameter += 10;
-        //}
-        			//reguleringspaadrag = 20000;
-        			adc3_verdi = ADC3_les_reg();
-
-        			sensorMaaling = adc_to_mm(adc3_verdi);
-        			sensorMaaling = (int32_t)sensorMaaling;
-        			avvikMM = ((int32_t)(referanseMM - sensorMaaling));
-        			if ((avvikMM < 10) && (avvikMM > -10)){
-        				reguleringspaadrag = 0;
-        			}
-        			else{
-        				reguleringspaadrag = PID_regulator(avvikMM);
-        			}
-
-
-/*        			if (reguleringspaadrag > 0){ // relevant for motor_node
-        				retning = -1;
-
-        			}
-        			else{
-        				retning = 1;
-        				//reguleringspaadrag = reguleringspaadrag * (-1);
-        			}
-        			if (retning>0){
-        				GPIOB->ODR |= GPIO_Pin_5;
-        			}
-        			else if (retning<0){
-        				GPIOB->ODR &= ~(GPIO_Pin_5);
-        			}
-        			TIM3_EndreFrekvens_reg(reguleringspaadrag);
-*/
-        		}
-
-        	    WriteUint32ToRegisters(&modbus,reguleringspaadrag,MB_REG_MOTOR_CONTROL_SIGNAL);
-
-
-
+                    /* Publish one complete signed command per new measurement. */
+                    WriteUint32ToRegisters(&modbus, (uint32_t)reguleringspaadrag,
+                                           MB_REG_MOTOR_CONTROL_SIGNAL);
+                }
+                /* Dispatch after publishing, so the latest measurement can be sent now. */
+                ModbusRTU_MasterTask(&modbus);
+                Oppdater_Regulerings_Parametre(&modbus);
 
         		if ((uint32_t)(tick - now) > 100u) {
         	        	    now = tick;

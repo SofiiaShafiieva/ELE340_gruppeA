@@ -483,11 +483,18 @@ void ModbusRTU_SetActive(ModbusRTU_t *modbus, uint16_t value)
 
 void ModbusRTU_MasterTask(ModbusRTU_t *modbus)
 {
-    static uint8_t waiting, next, remote_known;
+    enum { ACTIVE_POLL_MS = 50, PID_POLL_MS = 100,
+           TELEMETRY_MS = 100, CONTROL_HEARTBEAT_MS = 50 };
+    static uint8_t waiting, remote_known;
+    static uint8_t control_known, background_after_control;
+    static uint32_t last_state_at, last_pid_at, last_accel_at, last_distance_at;
+    static uint32_t last_control_ack_at, confirmed_control_bits, sent_control_bits;
+    static uint32_t checked_start_number, state_read_command_number;
+    static uint8_t state_read_checks_start;
     static uint8_t need_state = 1;
     static uint16_t remote_revision;
     static uint8_t expected[6];
-    static uint8_t command_sent; /* 1 = active command; 2 = PID merge */
+    static uint8_t command_sent; /* 1 = active; 2 = PID merge; 3 = motor command */
     static uint16_t sent_value, sent_revision;
     static uint32_t sent_command_number, sent_at, finished_at;
     uint8_t reply[5 + MB_PID_REPLY_BYTES];
@@ -526,6 +533,7 @@ void ModbusRTU_MasterTask(ModbusRTU_t *modbus)
                     registers[i] = ((uint16_t)reply[3 + 2 * i] << 8) | reply[4 + 2 * i];
                 match = ModbusRTU_PIDMerge(modbus, registers);
                 pid_need_read = !match;
+                if (match) last_pid_at = tick;
             } else if (expected[1] == read_holding_registers) {
                 uint16_t received_active = ((uint16_t)reply[3] << 8) | reply[4];
                 uint16_t received_revision = ((uint16_t)reply[5] << 8) | reply[6];
@@ -539,6 +547,9 @@ void ModbusRTU_MasterTask(ModbusRTU_t *modbus)
                 }
                 remote_revision = received_revision;
                 remote_known = 1;
+                last_state_at = tick;
+                if (state_read_checks_start)
+                    checked_start_number = state_read_command_number;
                 need_state = 0;
                 mb_master_active_confirmed = received_active;
             } else if (command_sent == 1) {
@@ -550,6 +561,11 @@ void ModbusRTU_MasterTask(ModbusRTU_t *modbus)
                 /* An ACK confirms receipt, not which concurrent PID values won. */
                 pid_push_pending = 0;
                 pid_need_read = 1;
+            } else if (command_sent == 3) {
+                /* Acknowledge exactly the pair sent, not a newer local command. */
+                confirmed_control_bits = sent_control_bits;
+                control_known = 1;
+                last_control_ack_at = tick;
             }
             if (match) mb_master_replies++;
             else mb_master_bad_replies++;
@@ -560,6 +576,7 @@ void ModbusRTU_MasterTask(ModbusRTU_t *modbus)
             if (exception) {
                 if (command_sent == 1 && sent_value == 1 &&
                     sensor_command_number == sent_command_number) sensor_command_pending = 0;
+                if (command_sent == 3) control_known = 0;
                 waiting = 0;
                 need_state = 1;
                 pid_need_read = 1;
@@ -572,6 +589,7 @@ void ModbusRTU_MasterTask(ModbusRTU_t *modbus)
         if ((uint32_t)(tick - sent_at) < 500u) return;
         mb_master_timeouts++;
         if (sensor_command_pending && active == 1) sensor_command_pending = 0;
+        if (command_sent == 3) control_known = 0;
         waiting = 0;
         need_state = 1;
         pid_need_read = 1;
@@ -582,12 +600,24 @@ void ModbusRTU_MasterTask(ModbusRTU_t *modbus)
     if ((uint32_t)(tick - mb_uart3_last_rx_tick) < 5u) return;
     ModbusRTU_ReleaseRxSensor();
 
+    uint32_t current_control_bits = ModbusRTU_PIDBits(modbus, MB_REG_MOTOR_CONTROL_SIGNAL);
+    uint8_t control_due = !control_known || current_control_bits != confirmed_control_bits ||
+        (uint32_t)(tick - last_control_ack_at) >= CONTROL_HEARTBEAT_MS;
+    uint8_t pid_due = (uint32_t)(tick - last_pid_at) >= PID_POLL_MS;
+    uint8_t accel_due = (uint32_t)(tick - last_accel_at) >= TELEMETRY_MS;
+    uint8_t distance_due = (uint32_t)(tick - last_distance_at) >= TELEMETRY_MS;
+    uint8_t background_due = pid_push_pending || pid_due || accel_due || distance_due;
+    uint8_t start_needs_snapshot = sensor_command_pending && active == 1 &&
+        checked_start_number != sensor_command_number;
+
     command_sent = 0;
-    if (need_state || !remote_known || (!sensor_command_pending && next == 0)) {
+    if (need_state || !remote_known || start_needs_snapshot ||
+        (!sensor_command_pending && (uint32_t)(tick - last_state_at) >= ACTIVE_POLL_MS)) {
         function = read_holding_registers;
         address = MB_REG_ACTIVE_SYNC;
         value = 2;
-        next = 1;
+        state_read_checks_start = sensor_command_pending && active == 1;
+        state_read_command_number = sensor_command_number;
     } else if (sensor_command_pending) {
         function = write_multiple_holding_registers;
         address = MB_REG_ACTIVE_SYNC;
@@ -596,11 +626,20 @@ void ModbusRTU_MasterTask(ModbusRTU_t *modbus)
         registers[1] = sent_revision = remote_revision;
         sent_command_number = sensor_command_number;
         command_sent = 1;
-    } else if (pid_need_read || next == 1) {
+    } else if (pid_need_read) {
         function = read_holding_registers;
         address = MB_REG_PID_SYNC;
         value = MB_PID_SYNC_REGISTERS;
-        next = 2;
+        background_after_control = 0;
+    } else if (control_due && (!background_after_control || !background_due)) {
+        function = write_multiple_holding_registers;
+        address = MB_REG_MOTOR_CONTROL_SIGNAL;
+        value = 2;
+        sent_control_bits = current_control_bits;
+        registers[0] = (uint16_t)(sent_control_bits >> 16);
+        registers[1] = (uint16_t)sent_control_bits;
+        command_sent = 3;
+        background_after_control = 1;
     } else if (pid_push_pending) {
         function = write_multiple_holding_registers;
         address = MB_REG_PID_SYNC;
@@ -608,24 +647,28 @@ void ModbusRTU_MasterTask(ModbusRTU_t *modbus)
         for (uint8_t i = 0; i < MB_PID_SYNC_REGISTERS; i++)
             registers[i] = modbus->holding_registers[address + i];
         command_sent = 2;
-    } else if (next == 2) {
+        background_after_control = 0;
+    } else if (pid_due) {
+        function = read_holding_registers;
+        address = MB_REG_PID_SYNC;
+        value = MB_PID_SYNC_REGISTERS;
+        background_after_control = 0;
+    } else if (accel_due) {
         function = write_multiple_holding_registers;
         address = MB_REG_X_SENSOR_DATA;
         value = 6;
         for (uint8_t i = 0; i < 6; i++) registers[i] = modbus->holding_registers[address + i];
-        next = 3;
-    } else if (next == 3) {
-        function = write_multiple_holding_registers;
-        address = MB_REG_MOTOR_CONTROL_SIGNAL;
-        value = 2;
-        for (uint8_t i = 0; i < 2; i++) registers[i] = modbus->holding_registers[address + i];
-        next = 4;
-    } else {
+        last_accel_at = tick;
+        background_after_control = 0;
+    } else if (distance_due) {
         function = write_single_holding_register;
         address = MB_REG_DISTANCE_RAW;
         value = ADC3_les_reg();
         modbus->holding_registers[address] = distance_reg = value;
-        next = 0;
+        last_distance_at = tick;
+        background_after_control = 0;
+    } else {
+        return;
     }
     expected[0] = (uint8_t)modbus->slave_id;
     expected[1] = function;

@@ -183,101 +183,90 @@ void TIM4_deaktiver_reg(void){
         TIM4->CR1 &= 0xFFFE;          // Detaktiverer ved å slette Enable bittet i CR1 registeret
 }
 
-void TIM3_Oppstart_reg(void) {
-	//Slepp først til klokka paa TIM3
-	RCC_APB1PeriphClockCmd(RCC_APB1Periph_TIM3, ENABLE);
+/* Replacements for TIM3_Oppstart_reg() and TIM3_EndreFrekvens_reg().
+ * TIM3 clock must be 72 MHz. PB4 must already be configured for TIM3_CH1.
+ * The 36 MHz limit is the timer's two-count PWM limit, NOT a drive rating.
+ */
+#include <stdint.h>
+#include <cmsis_lib/stm32f30x_rcc.h>
+#include <cmsis_lib/stm32f30x_tim.h>
 
+#define TIM3_CLOCK_HZ 72000000u
+#define TIM3_MAX_FREQUENCY_HZ (TIM3_CLOCK_HZ / 2u)
 
-	//Setter opp TIM4 Time Base Init Datastruktur
-	TIM_TimeBaseInitTypeDef TIM3Oppsett; //Dette er en typedeklarasjon tilsvarende uint16_t b
+static uint32_t tim3_frequency_hz;
+static uint8_t tim3_initialized;
 
-	TIM3Oppsett.TIM_Prescaler = 0; //Preskalering for klokke, grunnklokke 72MHz, gir 1µs
+void TIM3_Oppstart_reg(void)
+{
+    TIM_TimeBaseInitTypeDef base;
+    TIM_OCInitTypeDef output;
 
-	TIM3Oppsett.TIM_CounterMode = TIM_CounterMode_Up; // telleren teller oppover
+    RCC_APB1PeriphClockCmd(RCC_APB1Periph_TIM3, ENABLE);
+    TIM_DeInit(TIM3);
 
-	TIM3Oppsett.TIM_Period = 72000000; //Placeholder, denne skal endres av PID-regulator
+    TIM_TimeBaseStructInit(&base);
+    base.TIM_Prescaler = 0;
+    base.TIM_CounterMode = TIM_CounterMode_Up;
+    base.TIM_Period = 65535u;
+    base.TIM_ClockDivision = TIM_CKD_DIV1;
+    TIM_TimeBaseInit(TIM3, &base);
 
-	TIM3Oppsett.TIM_ClockDivision = 0; // Ikke relevant
+    TIM_OCStructInit(&output);
+    output.TIM_OCMode = TIM_OCMode_PWM1;
+    output.TIM_OutputState = TIM_OutputState_Enable;
+    output.TIM_Pulse = 0; /* No pulses before a nonzero command. */
+    output.TIM_OCPolarity = TIM_OCPolarity_High;
+    TIM_OC1Init(TIM3, &output);
 
-	//Overførrer instillingene til TIM4
-	TIM_TimeBaseInit(TIM3, &TIM3Oppsett);
+    TIM_ARRPreloadConfig(TIM3, ENABLE);
+    TIM_OC1PreloadConfig(TIM3, TIM_OCPreload_Enable);
+    TIM_GenerateEvent(TIM3, TIM_EventSource_Update);
+    TIM_Cmd(TIM3, ENABLE);
 
-	//Setter opp TIM3 Output Compare Init Datastruktur
-	TIM_OCInitTypeDef TIM3OCOppsett;
-
-	TIM3OCOppsett.TIM_OCMode = TIM_OCMode_PWM1; //Bit 6-4 skal være 110 PWM mode 1
-
-	TIM3OCOppsett.TIM_OutputState = TIM_OutputState_Enable; //Skal være utgang
-
-	TIM3OCOppsett.TIM_Pulse = 62; //Placeholder, skal være 1/2 av TIM3Oppsett.TIM_Period, gir duty cycle
-
-	TIM3OCOppsett.TIM_OCPolarity = TIM_OCPolarity_High; //Polaritet
-
-	//OVerfører disse innstillingene til TIM3 Output Compare kanal 1
-	TIM_OC1Init(TIM3, &TIM3OCOppsett);
-
-	// Aktiverer timeren
-	TIM_Cmd(TIM3, ENABLE);
-
-
-
-
-
+    tim3_frequency_hz = 0;
+    tim3_initialized = 1;
 }
 
-void TIM3_EndreFrekvens_reg(uint32_t reguleringsparameter){
+void TIM3_EndreFrekvens_reg(uint32_t reguleringsparameter)
+{
+    uint32_t frequency = reguleringsparameter;
+    uint32_t divider = 1;
+    uint32_t period = 65536u;
+    uint32_t pulse = 0;
 
-	uint32_t T; // periode
-	// Periodetid = PSC * ARR / 72MHz
-	// Periodetid = 1/reguleringsparameter
-	// reguleringsparameter * (PSC * ARR) = 72MHz
-	// PSC = 72MHz / (reguleringsparameter * ARR)
-	// ARR = 72MHz / (reguleringsparameter * PSC)
+    if (!tim3_initialized) TIM3_Oppstart_reg();
+    if (frequency > TIM3_MAX_FREQUENCY_HZ)
+        frequency = TIM3_MAX_FREQUENCY_HZ;
 
+    /* In particular, do not generate UG on every main-loop iteration. */
+    if (frequency == tim3_frequency_hz) return;
 
-    // Setter prescaler for klokke, grunnklokken på 72 MHz deles på dette tallet. Timerens
-    // klokkefrekvens blir da resultatet av denne delingen. f_TIM4 = f / (PSC + 1)
-
-    TIM3->PSC = 0x0;
-	//TIM3->PSC = 71;
-
-    // Setter auto-reload, aka. hvor langt skal vi telle
-    if(reguleringsparameter == 0){
-
-    	T = 72000000;
+    if (frequency != 0) {
+        uint32_t ticks = (TIM3_CLOCK_HZ + frequency / 2u) / frequency;
+        if (ticks < 2u) ticks = 2u;
+        divider = (ticks + 65535u) / 65536u;
+        period = (ticks + divider / 2u) / divider;
+        if (period < 2u) period = 2u;
+        if (period > 65536u) period = 65536u;
+        pulse = period / 2u;
     }
-    else{
-    T = 72000000 / reguleringsparameter;
-    }
-    if(T == 0){
-    	T = 72;
-    }
-    TIM3->ARR = T - 1;
-    //TIM3->ARR = 249;
 
-    // Setter capture compare verdi nr. 1 for TIM4. Dette er hvor langt timeren skal telle mens
-    // utgangen er høy. (Setter Duty Cycle)
-    TIM3->CCR1 = T/2; // (D = 50%)
-if (reguleringsparameter ==0){
-	TIM3->CCR1 = T-1;
+    /* A changed command restarts the PWM phase once. Force the physical
+     * active-high output low while replacing buffered timing registers.
+     * This can truncate the old pulse; direction timing belongs to caller.
+     */
+    TIM_Cmd(TIM3, DISABLE);
+    TIM_ForcedOC1Config(TIM3, TIM_ForcedAction_InActive);
+    TIM_PrescalerConfig(TIM3, (uint16_t)(divider - 1u), TIM_PSCReloadMode_Update);
+    TIM_SetAutoreload(TIM3, period - 1u);
+    TIM_SetCompare1(TIM3, pulse);
+    TIM_GenerateEvent(TIM3, TIM_EventSource_Update);
+
+    /* The SPL implementation of TIM_SelectOCxM clears CC1E. */
+    TIM_SelectOCxM(TIM3, TIM_Channel_1, TIM_OCMode_PWM1);
+    TIM_CCxCmd(TIM3, TIM_Channel_1, TIM_CCx_Enable);
+    TIM_Cmd(TIM3, ENABLE);
+    tim3_frequency_hz = frequency;
 }
-
-    TIM3->EGR = TIM_EGR_UG;
-    //TIM_Cmd(TIM3, ENABLE);
-
-
-}
-
-
-
-
-
-
-
-
-
-
-
-
-
 
