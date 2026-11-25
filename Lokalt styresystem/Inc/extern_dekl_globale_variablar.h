@@ -24,6 +24,12 @@ extern volatile float KP_1;
 extern volatile float KI_1;
 extern volatile float KD_1;
 
+extern volatile int32_t U_P;
+extern volatile int32_t U_I;
+extern volatile int32_t U_I_foeregaaande;
+extern volatile int32_t U_I_Integral;
+extern volatile int32_t U_I_IntegralProsent;
+
 // For ADC3
 //------------------------------------------------------
 extern volatile uint16_t adc3_verdi; // For å unngå at optimaliseringa fjernar tilhøyrande kode

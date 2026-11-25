@@ -25,6 +25,12 @@ volatile float KP_1 = 5000.0f;
 volatile float KI_1 = 1.0f;
 volatile float KD_1 = 1.0f;
 
+volatile int32_t U_P = 0;
+volatile int32_t U_I = 0;
+volatile int32_t U_I_foeregaaande = 0;
+volatile int32_t U_I_Integral = 0;
+volatile int32_t U_I_IntegralProsent = 0;
+
 // For ADC3
 //------------------------------------------------------
 volatile uint16_t adc3_verdi = 0x20; // For å unngå at optimaliseringa fjernar tilhøyrande kode

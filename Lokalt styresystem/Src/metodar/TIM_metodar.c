@@ -195,7 +195,7 @@ void TIM3_Oppstart_reg(void) {
 
 	TIM3Oppsett.TIM_CounterMode = TIM_CounterMode_Up; // telleren teller oppover
 
-	TIM3Oppsett.TIM_Period = 124; //Placeholder, denne skal endres av PID-regulator
+	TIM3Oppsett.TIM_Period = 72000000; //Placeholder, denne skal endres av PID-regulator
 
 	TIM3Oppsett.TIM_ClockDivision = 0; // Ikke relevant
 
@@ -248,6 +248,9 @@ void TIM3_EndreFrekvens_reg(uint32_t reguleringsparameter){
     }
     else{
     T = 72000000 / reguleringsparameter;
+    }
+    if(T == 0){
+    	T = 72;
     }
     TIM3->ARR = T - 1;
     //TIM3->ARR = 249;
