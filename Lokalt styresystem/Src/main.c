@@ -245,6 +245,7 @@ int main(void)  {
         			sensorMaaling = adc_to_mm(adc3_verdi);
         			sensorMaaling = (int32_t)sensorMaaling;
         			avvikMM = ((int32_t)(referanseMM - sensorMaaling));
+        			//avvikMM = ((int32_t)(300 - sensorMaaling));
         			if ((avvikMM < 10) && (avvikMM > -10)){
         				reguleringspaadrag = 0;
         			}
