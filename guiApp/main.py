@@ -18,7 +18,7 @@ from pages.logg_page import LoggPage
 from pages.settings_page import SettingPage
 
 
-class MainWindow(QMainWindow):
+class MainCustomWindow(QMainWindow):
     def __init__(self):
         super().__init__()
 
@@ -31,7 +31,6 @@ class MainWindow(QMainWindow):
         self.dashboard_page = DashboardPage()
         self.settings_page = SettingPage()
         self.logg_page = LoggPage()
-
         # 1. Create the toolbar
         sidebar = QToolBar("Navigation", self)
         self.addToolBar(Qt.ToolBarArea.LeftToolBarArea, sidebar)
@@ -110,14 +109,15 @@ class MainWindow(QMainWindow):
         event.accept()
 
 
+
 if __name__ == "__main__":
     # 1. Initialize the application handler
     app = QApplication(sys.argv)
 
     app.setWindowIcon(QIcon("./logo.png"))
-    # 2. Instantiate and display the main interface window
-    window = MainWindow()
-    window.show()
+
+    MainWindow = MainCustomWindow()
+    MainWindow.show()
 
     # 3. Start the event loop and pass the exit code back to the system
     sys.exit(app.exec())
