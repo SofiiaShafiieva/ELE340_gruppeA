@@ -34,6 +34,8 @@ int BLE_advertising_init(void);
 int BLE_send(const uint8_t *data, uint8_t length);
 /* 1 = packet copied, 0 = no packet, negative = error; consumes one packet. */
 int BLE_read_data(uint8_t *data, uint8_t capacity, uint8_t *length);
+/* After BLE_poll in main: 1 = request copied, 0 = none, negative = error. */
+int BLE_read_reference(int32_t *reference_mm, uint32_t *token);
 void BLE_echo_task(void);
 void BLE_control_task(void);
 

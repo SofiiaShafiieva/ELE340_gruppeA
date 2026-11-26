@@ -90,6 +90,7 @@ int main(void)  {
 
     maskinvare_init();
     CAT24_Init();
+    referanseMM=settings.referanse;
     Modbus_init(&modbus,0x1,10);
     USART2_Interrupt_Init();
     USART3_Interrupt_Init();
@@ -104,6 +105,10 @@ int main(void)  {
 
 
 
+
+
+    int32_t distance_mm = -1; /* No calibrated measurement yet. */
+    uint32_t applied_reference_token = 0;
 
 	while(1) {
 
@@ -223,13 +228,21 @@ int main(void)  {
         	ModbusRTU_SyncActive(&modbus);
 
             if (modbus.holding_registers[MB_REG_MODE] == sensor_node) {
+                int32_t requested_reference_mm;
+                uint32_t reference_token;
+                if (BLE_read_reference(&requested_reference_mm, &reference_token) == 1) {
+                    ModbusRTU_SetReference(&modbus, requested_reference_mm);
+                    if (referanseMM == requested_reference_mm) {
+                        applied_reference_token = reference_token;
+                    }
+                }
                 Oppdater_Regulerings_Parametre(&modbus);
                 if (adc3_sample_flag) {
                     adc3_sample_flag = 0;
                     adc3_verdi = ADC3_les_reg();
-                    sensorMaaling = adc_to_mm(adc3_verdi);
-                    sensorMaaling = (int32_t)sensorMaaling;
-                    avvikMM = (int32_t)(referanseMM - sensorMaaling);
+                    distance_mm = (int32_t)adc_to_mm(adc3_verdi);
+                    sensorMaaling = distance_mm;
+                    avvikMM = (int32_t)(active*(referanseMM - sensorMaaling));
                     WriteUint32ToRegisters(&modbus, (uint32_t)avvikMM, MB_REG_AVVIK);
 
                     /* Continuous dead zone: no 50000-Hz step at 10 mm when Kp=5000. */
@@ -254,8 +267,15 @@ int main(void)  {
         	        	    GATT_Table_UpdateAccelSens((int32_t)a_xf_k,
         	        	                              (int32_t)a_yf_k,
         	        	                              (int32_t)a_zf_k);
-        	        	    GATT_Table_UpdateDistanceRaw(ADC3_les_reg());
+                            /* Both characteristics describe the last completed ADC sample. */
+                            if (distance_mm >= 0) {
+                                GATT_Table_UpdateDistanceRaw(adc3_verdi);
+                            }
         	        	    GATT_Table_UpdateMode(active);
+                            if (ble_connected) {
+                                GATT_Table_UpdateDistanceMM(distance_mm, referanseMM,
+                                                           applied_reference_token);
+                            }
         	        	}
 
 

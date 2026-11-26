@@ -12,7 +12,8 @@
 
 #define MEMORY_START_ADDRESS 0x0U
 #define CAT24_ADDRESS 0x50U
-#define CAT24_MAGIC 0x1234
+#define CAT24_MAGIC_LEGACY 0x1234
+#define CAT24_MAGIC 0x1235
 
 #define CAT24_OK            0
 #define CAT24_ERR_ARGUMENT -1
@@ -31,8 +32,7 @@ typedef struct{
 	float Kp;
 	float Ki;
 	float Kd;
-	uint16_t avstand_offset;
-	uint16_t avstand_scale;
+	int32_t referanse;
 
 }EEPROM_Data_t;
 

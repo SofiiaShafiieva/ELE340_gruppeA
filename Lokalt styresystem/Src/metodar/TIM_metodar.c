@@ -228,45 +228,35 @@ void TIM3_Oppstart_reg(void)
     tim3_initialized = 1;
 }
 
-void TIM3_EndreFrekvens_reg(uint32_t reguleringsparameter)
+void TIM3_EndreFrekvens_reg(uint32_t frequency)
 {
-    uint32_t frequency = reguleringsparameter;
-    uint32_t divider = 1;
-    uint32_t period = 65536u;
-    uint32_t pulse = 0;
-
     if (!tim3_initialized) TIM3_Oppstart_reg();
-    if (frequency > TIM3_MAX_FREQUENCY_HZ)
-        frequency = TIM3_MAX_FREQUENCY_HZ;
-
-    /* In particular, do not generate UG on every main-loop iteration. */
+    if (frequency > TIM3_MAX_FREQUENCY_HZ) frequency = TIM3_MAX_FREQUENCY_HZ;
     if (frequency == tim3_frequency_hz) return;
 
-    if (frequency != 0) {
+    uint32_t divider = 1u;
+    uint32_t period = 65536u;
+    uint32_t pulse = 0u;
+
+    if (frequency != 0u) {
         uint32_t ticks = (TIM3_CLOCK_HZ + frequency / 2u) / frequency;
-        if (ticks < 2u) ticks = 2u;
         divider = (ticks + 65535u) / 65536u;
         period = (ticks + divider / 2u) / divider;
-        if (period < 2u) period = 2u;
-        if (period > 65536u) period = 65536u;
         pulse = period / 2u;
     }
 
-    /* A changed command restarts the PWM phase once. Force the physical
-     * active-high output low while replacing buffered timing registers.
-     * This can truncate the old pulse; direction timing belongs to caller.
-     */
-    TIM_Cmd(TIM3, DISABLE);
-    TIM_ForcedOC1Config(TIM3, TIM_ForcedAction_InActive);
-    TIM_PrescalerConfig(TIM3, (uint16_t)(divider - 1u), TIM_PSCReloadMode_Update);
-    TIM_SetAutoreload(TIM3, period - 1u);
-    TIM_SetCompare1(TIM3, pulse);
-    TIM_GenerateEvent(TIM3, TIM_EventSource_Update);
+    uint32_t channel1_config = TIM3->CCMR1 & ~TIM_CCMR1_OC1M;
 
-    /* The SPL implementation of TIM_SelectOCxM clears CC1E. */
-    TIM_SelectOCxM(TIM3, TIM_Channel_1, TIM_OCMode_PWM1);
-    TIM_CCxCmd(TIM3, TIM_Channel_1, TIM_CCx_Enable);
-    TIM_Cmd(TIM3, ENABLE);
+    /* Hold STEP low while loading the new period and compare value. */
+    TIM3->CR1 &= ~(uint32_t)TIM_CR1_CEN;
+    TIM3->CCMR1 = channel1_config | TIM_ForcedAction_InActive;
+    TIM3->PSC = divider - 1u;
+    TIM3->ARR = period - 1u;
+    TIM3->CCR1 = pulse;
+    TIM3->EGR = TIM_EGR_UG;
+
+    TIM3->CCMR1 = channel1_config | TIM_OCMode_PWM1;
+    TIM3->CR1 |= TIM_CR1_CEN;
     tim3_frequency_hz = frequency;
 }
 

@@ -152,9 +152,19 @@ static uint16_t expected_opcode;
 static uint8_t initialized;
 static uint8_t restart_advertising;
 
+/* Parsed and consumed in main. A zero token marks an empty reference slot. */
+static int32_t pending_reference_mm;
+static uint32_t pending_reference_token;
+
 static uint16_t read_le16(const uint8_t *p)
 {
     return (uint16_t)p[0] | ((uint16_t)p[1] << 8);
+}
+
+static uint32_t read_le32(const uint8_t *p)
+{
+    return (uint32_t)p[0] | ((uint32_t)p[1] << 8) |
+           ((uint32_t)p[2] << 16) | ((uint32_t)p[3] << 24);
 }
 
 static void write_le16(uint8_t *p, uint16_t value)
@@ -199,6 +209,21 @@ static void handle_attribute_modified(const uint8_t *p, uint16_t length)
         ble_connection_handle = connection;
         ble_connected = 1;
         ble_notify_enabled = (uint8_t)(p[data_start] & 0x01u);
+        return;
+    }
+    if (gatt_handles[GATT_REFERENCE_WRITE].value &&
+        attribute == gatt_handles[GATT_REFERENCE_WRITE].value)
+    {
+        if (count != 8) { ble_errors++; return; }
+        uint32_t reference_mm = read_le32(p + data_start);
+        uint32_t token = read_le32(p + data_start + 4);
+        if (reference_mm < 200u || reference_mm > 1200u || token == 0) {
+            ble_errors++;
+            return;
+        }
+        if (pending_reference_token) { ble_packets_dropped++; return; }
+        pending_reference_mm = (int32_t)reference_mm;
+        pending_reference_token = token;
         return;
     }
     if (!ble_rx_char_handle || attribute != ble_rx_char_handle + 1u) return;
@@ -250,6 +275,7 @@ static void handle_event(const uint8_t *p, uint16_t length)
         ble_connection_handle = 0xFFFF;
         ble_data_ready = 0;
         ble_data_len = 0;
+        pending_reference_token = 0;
         restart_advertising = 1;
     }
     else if (p[1] == 0xFF && length >= 5 && read_le16(p + 3) == 0x0C01)
@@ -344,6 +370,7 @@ void BLE_reset(uint8_t run)
     }
     else
     {
+        pending_reference_token = 0;
         GPIO_ResetBits(GPIOF, GPIO_Pin_6);
     }
 }
@@ -402,6 +429,17 @@ int BLE_read_data(uint8_t *data, uint8_t capacity, uint8_t *length)
     *length = ble_data_len;
     for (i = 0; i < *length; i++) data[i] = ble_data[i];
     ble_data_ready = 0;
+    return 1;
+}
+
+int BLE_read_reference(int32_t *reference_mm, uint32_t *token)
+{
+    if (__get_IPSR() != 0u) return BLE_ISR_CONTEXT;
+    if (!reference_mm || !token) return BLE_BAD_ARGUMENT;
+    if (!pending_reference_token) return 0;
+    *reference_mm = pending_reference_mm;
+    *token = pending_reference_token;
+    pending_reference_token = 0;
     return 1;
 }
 
@@ -529,6 +567,7 @@ void BLE_Init(void)
     ble_errors = 0;
     ble_data_ready = 0;
     ble_data_len = 0;
+    pending_reference_token = 0;
     ble_packets_received = 0;
     ble_packets_dropped = 0;
     ble_connected = 0;

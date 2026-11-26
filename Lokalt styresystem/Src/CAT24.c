@@ -1,4 +1,5 @@
 #include "CAT24.h"
+#include <stddef.h>
 #include <cmsis_lib/stm32f30x_i2c.h>
 #include <cmsis_lib/stm32f30x_gpio.h>
 #include <cmsis_lib/stm32f30x_rcc.h>
@@ -10,6 +11,9 @@
 #define CAT24_CLEAR_FLAGS (I2C_ICR_STOPCF | I2C_ICR_NACKCF | \
                            I2C_ICR_BERRCF | I2C_ICR_ARLOCF | \
                            I2C_ICR_OVRCF)
+
+_Static_assert(sizeof(EEPROM_Data_t) == 20, "EEPROM settings must fit the existing record");
+_Static_assert(offsetof(EEPROM_Data_t, referanse) == 16, "EEPROM legacy prefix must remain stable");
 
 EEPROM_Data_t settings;
 EEPROM_Data_t readback;
@@ -287,38 +291,39 @@ void CAT24_SetDefaults(void)
     settings.Ki = 0.25f;
     settings.Kd = 0.125f;
 
-    settings.avstand_offset = 123;
-    settings.avstand_scale = 456;
+    settings.referanse=200;
 }
 
 int CAT24_Init(void)
 {
+    EEPROM_Data_t stored;
     int result;
 
-    result = CAT24_Read(
-        &settings,
-        MEMORY_START_ADDRESS,
-        sizeof(settings.magic)
-    );
-
-    //connection issue
+    /* Failed reads must leave usable RAM settings for startup. */
+    CAT24_SetDefaults();
+    result = CAT24_Read(&stored, MEMORY_START_ADDRESS, sizeof(stored.magic));
     if (result != CAT24_OK)
         return result;
 
-    if (settings.magic == CAT24_MAGIC) {
-        return CAT24_Read(
-            &settings,
-            MEMORY_START_ADDRESS,
-            sizeof(settings)
-        );
+    if (stored.magic == CAT24_MAGIC) {
+        result = CAT24_Read(&stored, MEMORY_START_ADDRESS, sizeof(stored));
+        if (result == CAT24_OK)
+            settings = stored;
+        return result;
     }
-    else{
-    CAT24_SetDefaults();
 
-    return CAT24_Write(
-        &settings,
-        MEMORY_START_ADDRESS,
-        sizeof(settings)
-    );
+    if (stored.magic == CAT24_MAGIC_LEGACY) {
+        /* The old tail held two calibration words, not a reference value. */
+        result = CAT24_Read(&stored, MEMORY_START_ADDRESS,
+                            (uint8_t)offsetof(EEPROM_Data_t, referanse));
+        if (result != CAT24_OK)
+            return result;
+        settings.mode = stored.mode;
+        settings.Kp = stored.Kp;
+        settings.Ki = stored.Ki;
+        settings.Kd = stored.Kd;
+        /* Keep the new format's default reference and magic. */
     }
+
+    return CAT24_Write(&settings, MEMORY_START_ADDRESS, sizeof(settings));
 }

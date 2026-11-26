@@ -15,8 +15,7 @@
 #define IMAX  200
 #define IMIN  -200
 #define SAMPLINGS_FREKVENS 100
-
-
+extern volatile uint16_t active;
 typedef struct{
 	uint16_t adc;
 	float mm;
@@ -106,10 +105,10 @@ int32_t PID_regulator(int32_t avvikMM){
 	static int32_t sensorMaaling_foeregaaande = 0;
 
 	// P ledd
-	U_P = KP_1 * avvikMM;
+	U_P = active*KP_1 * avvikMM;
 
 	// I ledd
-	U_I_IntegralProsent = U_I_foeregaaande + (avvikMM+avvik_foeregaaande)/2;
+	U_I_IntegralProsent =U_I_foeregaaande + (avvikMM+avvik_foeregaaande)/2;
 	U_I_Integral = U_I_IntegralProsent;
 	if (U_I_Integral > IMAX){
 		U_I_Integral = IMAX;

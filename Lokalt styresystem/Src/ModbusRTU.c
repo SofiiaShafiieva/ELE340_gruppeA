@@ -37,6 +37,7 @@ volatile ModbusMode_t modbus_mode=sensor_node;
 float Kp_new;
 float Ki_new;
 float Kd_new;
+int32_t referanseMM_new;
 extern volatile uint16_t active;
 extern volatile int32_t referanseMM;
 
@@ -70,7 +71,7 @@ void Modbus_init(ModbusRTU_t *modbus,uint16_t slave_id,uint8_t PC_slave_id){
 	WriteFloatToRegisters(modbus, settings.Kp, MB_REG_KP);
 	WriteFloatToRegisters(modbus, settings.Ki, MB_REG_KI);
 	WriteFloatToRegisters(modbus, settings.Kd, MB_REG_KD);
-	WriteUint32ToRegisters(modbus, (uint32_t)referanseMM, MB_REG_REFERANCE_DIST);
+	WriteUint32ToRegisters(modbus, (uint32_t)settings.referanse, MB_REG_REFERANCE_DIST);
 	modbus_mode = (ModbusMode_t)settings.mode;
 	ModbusRTU_InitPID(modbus);
 
@@ -105,6 +106,14 @@ int32_t ReadInt32FromRegisters(ModbusRTU_t *modbus, uint16_t mb_register)
                     modbus->holding_registers[mb_register + 1];
     return (int32_t)bits;
 }
+
+uint32_t ReadUint32FromRegisters(ModbusRTU_t *modbus, uint16_t mb_register)
+{
+    uint32_t bits = ((uint32_t)modbus->holding_registers[mb_register] << 16U) |
+                    modbus->holding_registers[mb_register + 1];
+    return (uint32_t)bits;
+}
+
 
 // TODO: alternative functions: WriteFloatToRegister, ReadInt32FromRegisters, ReadFloatFromRegisters
 // Float is 32 bits
@@ -285,12 +294,16 @@ static void ModbusRTU_PIDUpdateSettings(ModbusRTU_t *modbus)
     Kp_new = ReadFloatFromRegisters(modbus, MB_REG_KP);
     Ki_new = ReadFloatFromRegisters(modbus, MB_REG_KI);
     Kd_new = ReadFloatFromRegisters(modbus, MB_REG_KD);
+    referanseMM_new = ReadInt32FromRegisters(modbus, MB_REG_REFERANCE_DIST);
     if (memcmp(&settings.Kp, &Kp_new, sizeof(Kp_new)) ||
         memcmp(&settings.Ki, &Ki_new, sizeof(Ki_new)) ||
-        memcmp(&settings.Kd, &Kd_new, sizeof(Kd_new))) {
+        memcmp(&settings.Kd, &Kd_new, sizeof(Kd_new)) ||
+        memcmp(&settings.referanse,&referanseMM_new,sizeof(referanseMM_new)))
+    	{
         settings.Kp = Kp_new;
         settings.Ki = Ki_new;
         settings.Kd = Kd_new;
+        settings.referanse=referanseMM_new;
         ModbusRTU_SettingsChanged();
     }
 }
@@ -436,6 +449,7 @@ static void ModbusRTU_InitPID(ModbusRTU_t *modbus)
     Kp_new = ReadFloatFromRegisters(modbus, MB_REG_KP);
     Ki_new = ReadFloatFromRegisters(modbus, MB_REG_KI);
     Kd_new = ReadFloatFromRegisters(modbus, MB_REG_KD);
+    referanseMM_new = ReadInt32FromRegisters(modbus, MB_REG_REFERANCE_DIST);
     if (corrected) ModbusRTU_PIDUpdateSettings(modbus);
 }
 
