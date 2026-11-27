@@ -102,7 +102,7 @@ int32_t PID_regulator(int32_t avvikMM){
 	static int32_t avvik_foeregaaande = 0;
 	static int32_t sensorMaaling_filtrert = 0;
 	static int32_t sensorMaaling_filtrert_foeregaaande = 0;
-	static float alfa1 = 0.941f;
+	static float alfa1 = 0.941f; // denne bør kanskje endres for å få en annen knekkfrekvens?
 	static int32_t sensorMaaling_foeregaaande = 0;
 
 	// P ledd
@@ -124,7 +124,8 @@ int32_t PID_regulator(int32_t avvikMM){
 
 	// D ledd
 	sensorMaaling_filtrert = alfa1 * sensorMaaling_filtrert_foeregaaande + (1-alfa1)*sensorMaaling;
-	U_D = KD_1*(sensorMaaling - sensorMaaling_foeregaaande) /SAMPLINGS_FREKVENS;
+	U_D = -KD_1*(sensorMaaling - sensorMaaling_foeregaaande) /SAMPLINGS_FREKVENS;
+	// - pga bruker målesignalet direkte
 	sensorMaaling_filtrert_foeregaaande = sensorMaaling_filtrert;
 
 
