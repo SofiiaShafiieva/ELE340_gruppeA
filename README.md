@@ -18,3 +18,4 @@ linear servomotor fra LinMot og en avstandsensor.
 - pyqtgraph
 - pymodbus
 - numpy
+- pyserial
