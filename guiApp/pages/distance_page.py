@@ -1,32 +1,44 @@
 import pyqtgraph as pg
 from PyQt6.QtGui import QFont
-from PyQt6.QtWidgets import QLabel, QVBoxLayout, QWidget
+from PyQt6.QtWidgets import QHBoxLayout, QLabel, QPushButton, QVBoxLayout, QWidget
 from pyqtgraph.Qt import QtCore
 
-from modbus import ModBusThread
 from tools import MeasurementData
 
 
 class DistancePage(QWidget):
-    def __init__(self) -> None:
+    def __init__(self, modbus, AppLogger) -> None:
         super().__init__()
         layout = QVBoxLayout()
-
+        top_box = QHBoxLayout()
+        title_layout = QVBoxLayout()
+        ss_button_layout = QVBoxLayout()
+        self.AppLogger = AppLogger
+        self.ModBusThread = modbus
         # Title and connection info
         self.title = QLabel("Avstandsmåling og regulering")
         self.title.setFont(QFont("Arial", 24, QFont.Weight.Bold))
         self.connection_status = QLabel("Gå til instillinger for å koble til en node")
         self.connection_status.setStyleSheet("QLabel {color:red}")
         self.connection_status.setFont(QFont("Arial", 16, QFont.Weight.Bold))
-        layout.addWidget(self.title)
-        layout.addWidget(self.connection_status)
+        self.start_btn = QPushButton("Start motor")
+        self.start_btn.clicked.connect(self.handleStart)
+        self.stop_btn = QPushButton("Sopp motor")
+        self.stop_btn.clicked.connect(self.handleStop)
         self.time = list()
-        self.x_cor = list()
-        self.y_cor = list()
-        self.z_cor = list()
         self.sensor_mm = list()
         self.paadrag = list()
         self.reference = list()
+        self.avvik = list()
+        self.motor_status = 0
+        title_layout.addWidget(self.title)
+        title_layout.addWidget(self.connection_status)
+        ss_button_layout.addWidget(self.start_btn)
+        ss_button_layout.addWidget(self.stop_btn)
+        top_box.addLayout(title_layout)
+        top_box.addStretch()
+        top_box.addLayout(ss_button_layout)
+        layout.addLayout(top_box)
 
         app_bg = self.palette().color(self.backgroundRole())
         graphics = pg.GraphicsLayoutWidget()
@@ -47,13 +59,13 @@ class DistancePage(QWidget):
         )
 
         # Plot 2
-        self.speed_plot = graphics.addPlot(row=1, col=0, title="Systemfart")
-        self.speed_plot.setXLink(self.distance_plot)
-        self.speed_plot.addLegend()
-        self.speed_plot.showGrid(x=True, y=True)
-        self.speed_plot.setLabel("left", "Fart (mm/s)")
-        self.speed_curve = self.speed_plot.plot(
-            [], [], pen=pg.mkPen("g", width=2), name="Systemfart"
+        self.avvik_plot = graphics.addPlot(row=1, col=0, title="Avvik")
+        self.avvik_plot.setXLink(self.distance_plot)
+        self.avvik_plot.addLegend()
+        self.avvik_plot.showGrid(x=True, y=True)
+        self.avvik_plot.setLabel("left", "Avvik (mm)")
+        self.avvik_curve = self.avvik_plot.plot(
+            [], [], pen=pg.mkPen("g", width=2), name="avvik"
         )
 
         # Plot 3
@@ -69,8 +81,8 @@ class DistancePage(QWidget):
 
         layout.addWidget(graphics)
 
-        ModBusThread.data_received.connect(self.update_graph)
-        ModBusThread.connection_status.connect(self.update_connectionlabel)
+        self.ModBusThread.data_received.connect(self.update_graph)
+        self.ModBusThread.connection_status.connect(self.update_connectionlabel)
         self.setLayout(layout)
 
     def update_title(self, data):
@@ -81,19 +93,35 @@ class DistancePage(QWidget):
             self.connection_status.setText("Koblet til")
             self.connection_status.setStyleSheet("QLabel {color:green}")
         else:
-            self.connection_status = QLabel("Gå til instillinger for å koble til en node")
+            self.connection_status.setText(
+                "Gå til instillinger for å koble til en node"
+            )
             self.connection_status.setStyleSheet("QLabel {color:red}")
+
+    def handleStart(self):
+        self.ModBusThread.sendMotorStatus(1)
+    def handleStop(self):
+        self.ModBusThread.sendMotorStatus(0)
 
     def update_graph(self, data: MeasurementData):
         self.time.append(data.time)
         self.sensor_mm.append(data.sensor_mm)
         self.paadrag.append(data.paadrag)
         self.reference.append(data.referanse)
+        self.avvik.append(data.avvik)
+        self.motor_status = data.motor_status
 
         self.distance_curve.setData(self.time, self.sensor_mm)
         self.distance_reference_curve.setData(self.time, self.reference)
-        self.speed_curve.setData(self.time, self.y_cor)
+        self.avvik_curve.setData(self.time, self.avvik)
         self.accel_curve.setData(self.time, self.paadrag)
+
+        if self.motor_status:
+            self.start_btn.setEnabled(False)
+            self.stop_btn.setEnabled(True)
+        if not self.motor_status:
+            self.stop_btn.setEnabled(False)
+            self.start_btn.setEnabled(True)
 
 
 if __name__ == "__main__":

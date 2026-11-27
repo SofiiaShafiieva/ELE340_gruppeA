@@ -13,20 +13,19 @@ from PyQt6.QtWidgets import (
 )
 from serial.tools import list_ports
 
-from logger import AppLogger
-from modbus import ModBusThread
 from tools import MeasurementData
 
 
 class SettingPage(QWidget):
-    def __init__(self) -> None:
+    def __init__(self, modbus, AppLogger) -> None:
         super().__init__()
         main_layout = QGridLayout()
         title = QLabel("System Instillinger")
         title.setFont(QFont("Arial", 24, QFont.Weight.Bold))
         main_layout.addWidget(title, 0, 0, 1, 12)
         self.connected = False
-
+        self.ModBusThread = modbus
+        self.AppLogger = AppLogger
         # PID
         pid_form_layout = QFormLayout()
         self.pid_label = QLabel("PID - Parameters")
@@ -111,8 +110,8 @@ class SettingPage(QWidget):
         main_layout.addLayout(ref_layout, 3, 0, 3, 3)
         self.setLayout(main_layout)
 
-        ModBusThread.connection_status.connect(self.updateConnectionLabel)
-        ModBusThread.data_received.connect(self.updateSettings)
+        self.ModBusThread.connection_status.connect(self.updateConnectionLabel)
+        self.ModBusThread.data_received.connect(self.updateSettings)
 
     def handlePIDUpdate(self):
         self.p_ledd.setText(str(self.p))
@@ -127,7 +126,7 @@ class SettingPage(QWidget):
         p = float(p)
         i = float(i)
         d = float(d)
-        ModBusThread.sendPID(p,i,d)
+        self.ModBusThread.sendPID(p,i,d)
         
     def handleREFUpdate(self):
         self.referanse_input.setText(str(self.referanse))
@@ -136,7 +135,7 @@ class SettingPage(QWidget):
     def handleREFSave(self):
         ny_referanse = self.referanse_input.text()
 
-        ModBusThread.sendREF(int(ny_referanse))
+        self.ModBusThread.sendREF(int(ny_referanse))
 
     def handleSave(self):
         p = self.p_ledd.text()
@@ -160,17 +159,17 @@ class SettingPage(QWidget):
         self.connection_port.clear()
         for port in list_ports.comports():
             self.connection_port.addItem(port.device)
-        AppLogger.log("Populated the port list")
+        self.AppLogger.log("Populated the port list")
 
 
     def handleConnect(self):
-        if not ModBusThread.isRunning():
-            ModBusThread.setConnection(
+        if not self.ModBusThread.isRunning():
+            self.ModBusThread.setConnection(
                 port=self.connection_port.currentText(),
                 baudrate=int(self.connection_baudrate.text()),
                 running=True,
             )
-            ModBusThread.start()
+            self.ModBusThread.start()
 
     def updateSettings(self, data: MeasurementData):
         pid = data.pid
@@ -180,11 +179,11 @@ class SettingPage(QWidget):
         self.d = pid[2]
 
     def handleDisconnect(self):
-        if ModBusThread.isRunning():
-            ModBusThread.stop()
-            AppLogger.log("Disconnected from the modbus thread")
+        if self.ModBusThread.isRunning():
+            self.ModBusThread.stop()
+            self.AppLogger.log("Disconnected from the modbus thread")
         else:
-            AppLogger.log("No active modebus thread")
+            self.AppLogger.log("No active modebus thread")
 
     def getSettingsData(self):
         """Returns settings from the settings page"""

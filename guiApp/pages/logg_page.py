@@ -10,13 +10,12 @@ from PyQt6.QtWidgets import (
     QWidget,
 )
 
-from logger import AppLogger
-
 
 class LoggPage(QWidget):
-    def __init__(self) -> None:
+    def __init__(self, AppLogger) -> None:
         super().__init__()
         layout = QVBoxLayout()
+        self.AppLogger = AppLogger
 
         title = QLabel("Loggsiden")
         title.setFont(QFont("Arial", 24, QFont.Weight.Bold))
@@ -36,7 +35,7 @@ class LoggPage(QWidget):
         # scroll to bottom
         #        self.scrollToBottom()
         # Connect changes in logg to a function
-        AppLogger.new_log_added.connect(self.handleAppend)
+        self.AppLogger.new_log_added.connect(self.handleAppend)
 
         # Export and pull button
         self.btn_box = QHBoxLayout()
@@ -63,7 +62,7 @@ class LoggPage(QWidget):
             return
         try:
             with open(filepath, mode="w", encoding="utf-8") as log_file:
-                log_file.write(AppLogger.get_all_logs())
+                log_file.write(self.AppLogger.get_all_logs())
 
             QMessageBox.information(
                 self, "Success", f"Logfiled saved to location:\n {filepath}"

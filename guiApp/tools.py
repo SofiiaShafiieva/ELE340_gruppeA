@@ -45,6 +45,8 @@ class MeasurementData:
     aksel: list[int]
     sensor_mm: float
     paadrag: int
+    avvik: int
+    motor_status:int
     referanse: int
     pid: list[int]
 

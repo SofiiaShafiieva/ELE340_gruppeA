@@ -22,4 +22,3 @@ class Logger(QObject):
         return "\n".join(self.log_history)
 
 
-AppLogger = Logger()

@@ -2,15 +2,15 @@ import pyqtgraph as pg
 from PyQt6.QtGui import QFont
 from PyQt6.QtWidgets import QLabel, QVBoxLayout, QWidget
 
-from modbus import ModBusThread
 from tools import MeasurementData
 
 
 class DashboardPage(QWidget):
-    def __init__(self) -> None:
+    def __init__(self, modbus, AppLogger) -> None:
         super().__init__()
         layout = QVBoxLayout()
-
+        self.AppLogger = AppLogger
+        self.ModBusThread = modbus
         # Title and connection info
         self.title = QLabel("Akselerometermålinger")
         self.title.setFont(QFont("Arial", 24, QFont.Weight.Bold))
@@ -62,8 +62,8 @@ class DashboardPage(QWidget):
 
         layout.addWidget(graphics)
 
-        ModBusThread.data_received.connect(self.update_graph)
-        ModBusThread.connection_status.connect(self.update_connectionlabel)
+        self.ModBusThread.data_received.connect(self.update_graph)
+        self.ModBusThread.connection_status.connect(self.update_connectionlabel)
         self.setLayout(layout)
 
     def update_title(self, data):
@@ -74,7 +74,9 @@ class DashboardPage(QWidget):
             self.connection_status.setText("Koblet til")
             self.connection_status.setStyleSheet("QLabel {color:green}")
         else:
-            self.connection_status = QLabel("Gå til instillinger for å koble til en node")
+            self.connection_status.setText(
+                "Gå til instillinger for å koble til en node"
+            )
             self.connection_status.setStyleSheet("QLabel {color:red}")
 
     def update_graph(self, data : MeasurementData):

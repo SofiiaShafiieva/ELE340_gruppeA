@@ -11,7 +11,8 @@ from PyQt6.QtWidgets import (
     QToolBar,
 )
 
-from modbus import ModBusThread
+from logger import Logger
+from modbus import ModBusWorker
 from pages.dashboard import DashboardPage
 from pages.distance_page import DistancePage
 from pages.logg_page import LoggPage
@@ -25,12 +26,13 @@ class MainCustomWindow(QMainWindow):
         # Define window characteristics
         self.setWindowTitle("ELE340 Grensesnitt app")
         self.resize(1200, 800)
-
+        self.AppLogger = Logger()
+        self.ModBusThread = ModBusWorker(self.AppLogger)
         # Start opp sidene
-        self.distance_page = DistancePage()
-        self.dashboard_page = DashboardPage()
-        self.settings_page = SettingPage()
-        self.logg_page = LoggPage()
+        self.distance_page = DistancePage(self.ModBusThread, self.AppLogger)
+        self.dashboard_page = DashboardPage(self.ModBusThread, self.AppLogger)
+        self.settings_page = SettingPage(self.ModBusThread, self.AppLogger)
+        self.logg_page = LoggPage(self.AppLogger)
         # 1. Create the toolbar
         sidebar = QToolBar("Navigation", self)
         self.addToolBar(Qt.ToolBarArea.LeftToolBarArea, sidebar)
@@ -50,7 +52,12 @@ class MainCustomWindow(QMainWindow):
                 text-align: left;
             }
             QToolButton:hover {
-                background-color: #e0e0e0;
+                color: #50E33F;
+                border-radius: 6px;
+            }
+            QToolButton:checked {
+                color: #00AA00;
+                background-color: #E8F5E9;
                 border-radius: 6px;
             }
         """)
@@ -66,21 +73,39 @@ class MainCustomWindow(QMainWindow):
         logolabel.setStyleSheet("margin-top:10px")
         sidebar.addWidget(logolabel)
 
-        action_distance = QAction("Regulering", self)
-        action_distance.triggered.connect(lambda: self.main_pages.setCurrentIndex(0))
-        sidebar.addAction(action_distance)
+        self.action_distance = QAction("Regulering", self)
+        self.action_distance.setCheckable(True)
+        self.action_distance.triggered.connect(lambda: (
+            self.main_pages.setCurrentIndex(0),
+            self.update_nav_buttons(self.action_distance)
+            ))
+        sidebar.addAction(self.action_distance)
 
-        action_home = QAction("Akselerometer", self)
-        action_home.triggered.connect(lambda: self.main_pages.setCurrentIndex(1))
-        sidebar.addAction(action_home)
+        self.action_home = QAction("Akselerometer", self)
+        self.action_home.setCheckable(True)
+        self.action_home.triggered.connect(lambda: (
+            self.main_pages.setCurrentIndex(1),
+            self.update_nav_buttons(self.action_home)
+            ))
+        sidebar.addAction(self.action_home)
 
-        action_settings = QAction("Instillinger", self)
-        action_settings.triggered.connect(lambda: self.main_pages.setCurrentIndex(2))
-        sidebar.addAction(action_settings)
+        self.action_settings = QAction("Instillinger", self)
+        self.action_settings.setCheckable(True)
+        self.action_settings.triggered.connect(lambda: (
+            self.main_pages.setCurrentIndex(2), 
+            self.update_nav_buttons(self.action_settings)
+            )
+        )
+        sidebar.addAction(self.action_settings)
 
-        action_settings = QAction("Logg", self)
-        action_settings.triggered.connect(lambda: self.main_pages.setCurrentIndex(3))
-        sidebar.addAction(action_settings)
+        self.action_logg = QAction("Logg", self)
+        self.action_logg.setCheckable(True)
+        self.action_logg.triggered.connect(lambda:(
+            self.main_pages.setCurrentIndex(3),
+            self.update_nav_buttons(self.action_logg)
+            )
+        )
+        sidebar.addAction(self.action_logg)
 
         # Main placeholder area
         self.central_widget = QTextEdit()
@@ -93,17 +118,31 @@ class MainCustomWindow(QMainWindow):
         self.main_pages.addWidget(self.settings_page)
         self.main_pages.addWidget(self.logg_page)
 
+            
+    def update_nav_buttons(self, active_action):
+        actions = [
+            self.action_distance,
+            self.action_home,
+            self.action_settings,
+            self.action_logg,
+        ]
+
+        for action in actions:
+            action.setChecked(False)
+
+        active_action.setChecked(True)       
+
     def closeEvent(self, event):
         print("Closing application... stopping threads.")
 
         # Signal the thread loop to stop
-        ModBusThread.stop()
+        self.ModBusThread.stop()
 
         # Wait up to 2000 milliseconds for the thread to actually finish
-        if not ModBusThread.wait(2000):
+        if not self.ModBusThread.wait(2000):
             print("Thread didn't finish in time! Forcing termination.")
-            ModBusThread.terminate()
-            ModBusThread.wait()
+            self.ModBusThread.terminate()
+            self.ModBusThread.wait()
 
         # Accept the close event to let the window close
         event.accept()
