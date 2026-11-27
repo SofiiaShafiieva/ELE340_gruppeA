@@ -9,7 +9,7 @@ linear servomotor fra LinMot og en avstandsensor.
 - Discovery Shield MicroElectronica
 - ELE340 oppsett med linmot, drive, 24V strømforsyning
 
-## Krav for at koden
+## Krav for Koden
 - Lokalt styresystem må startet som en stm32cubeide prosjekt
 - Python 3.13.5 eller nyere
 
