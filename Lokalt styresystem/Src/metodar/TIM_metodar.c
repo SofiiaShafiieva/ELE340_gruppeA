@@ -26,6 +26,7 @@ void TIM4_aktiver_reg(void);
 void TIM4_deaktiver_reg(void);
 void TIM3_Oppstart_reg(void);
 void TIM3_EndreFrekvens_reg(uint32_t reguleringsparameter);
+void TIM3_Sett_Fart(uint32_t frekvens);
 //---------------------------------------
 // Funksjonsdeklarasjonar
 //---------------------------------------
@@ -206,7 +207,7 @@ void TIM3_Oppstart_reg(void)
     TIM_DeInit(TIM3);
 
     TIM_TimeBaseStructInit(&base);
-    base.TIM_Prescaler = 0;
+    base.TIM_Prescaler = 71; // 1MHz
     base.TIM_CounterMode = TIM_CounterMode_Up;
     base.TIM_Period = 65535u;
     base.TIM_ClockDivision = TIM_CKD_DIV1;
@@ -235,7 +236,10 @@ void TIM3_EndreFrekvens_reg(uint32_t reguleringsparameter)
     uint32_t period = 65536u;
     uint32_t pulse = 0;
 
+    // Sjekk om timer er startet
     if (!tim3_initialized) TIM3_Oppstart_reg();
+
+    // Frekvensbegrensing
     if (frequency > TIM3_MAX_FREQUENCY_HZ)
         frequency = TIM3_MAX_FREQUENCY_HZ;
 
@@ -268,5 +272,18 @@ void TIM3_EndreFrekvens_reg(uint32_t reguleringsparameter)
     TIM_CCxCmd(TIM3, TIM_Channel_1, TIM_CCx_Enable);
     TIM_Cmd(TIM3, ENABLE);
     tim3_frequency_hz = frequency;
+}
+
+void TIM3_Sett_Fart(uint32_t frekvens){
+
+	if(frekvens == 0){ // Ungå deling på 0
+		TIM3->CCR1 = 0;
+		return;
+	};
+	// Med prescaler 71 er f_timer = 72 MHz / 72 = 1 MHz, altså T_tikk = 1 µs
+	uint32_t periode = 1000000 / frekvens;
+	TIM3->ARR = periode - 1;
+	TIM3->CCR1 = periode / 2;
+
 }
 
