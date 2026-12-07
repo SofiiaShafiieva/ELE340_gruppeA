@@ -158,6 +158,9 @@ int32_t RyddetPIDRegulator(int32_t avvik_mm){
 	U_P = KP_1 * avvik_mm;
 
 	// Integralutregning
+	if (integral*avvik_mm < 0){ //avviket har motsatt fortegn relativt til avviket
+		integral = 0;
+	}
 	integral += 0.5f*(avvik_mm + avvik_forrige);
 	// Anti windup
 	if (integral > IMAX) integral = IMAX;
