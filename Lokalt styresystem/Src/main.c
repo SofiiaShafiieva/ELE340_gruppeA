@@ -219,7 +219,6 @@ int main(void)  {
 
 
 
-                TIM3_Sett_Fart(frekvens);
                 referanseMM = ReadInt32FromRegisters(&modbus, MB_REG_REFERANCE_DIST);
                 avvikMM = ReadInt32FromRegisters(&modbus, MB_REG_AVVIK);
             }
