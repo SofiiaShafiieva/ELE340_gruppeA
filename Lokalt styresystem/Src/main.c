@@ -74,11 +74,13 @@ void USART3_Interrupt_Init(void);
 void USART1_Interrupt_Init(void);
 void USART1_skriv_buffer(const uint8_t *data, uint16_t length);
 void TIM3_EndreFrekvens_reg(uint32_t reguleringsparameter);
+void TIM3_Sett_Fart(uint32_t frekvens);
 void Oppdater_Regulerings_Parametre(ModbusRTU_t *modbus);
 
 uint16_t ADC3_les_reg(void);
 float adc_to_mm(uint16_t adc_verdi);
 int32_t PID_regulator(int32_t avvikMM);
+int32_t RyddetPIDRegulator(int32_t avvikMM);
 
 
 //---------------------------------------
@@ -191,23 +193,32 @@ int main(void)  {
 
             if (modbus.holding_registers[MB_REG_MODE] == motor_node) {
                 ModbusRTUSlaveMotorTask(&modbus);
+                // Hent reguleringspaadraget
                 reguleringspaadrag = (int32_t)(
                     ((uint32_t)modbus.holding_registers[MB_REG_MOTOR_CONTROL_SIGNAL] << 16U) |
-                    modbus.holding_registers[MB_REG_MOTOR_CONTROL_SIGNAL + 1]
-                );
-                int16_t direction = (reguleringspaadrag > 0) - (reguleringspaadrag < 0);
-                uint32_t frequency = reguleringspaadrag < 0
-                    ? (uint32_t)(-(int64_t)reguleringspaadrag)
-                    : (uint32_t)reguleringspaadrag;
+                    modbus.holding_registers[MB_REG_MOTOR_CONTROL_SIGNAL + 1]);
 
-                /* Stop pulses before switching the direction input. */
-                if (direction != 0 && direction != retning) {
-                    TIM3_EndreFrekvens_reg(0);
-                    if (direction > 0) GPIOB->ODR |= GPIO_Pin_5;
-                    else GPIOB->ODR &= ~GPIO_Pin_5;
+                // Av og paa med motor
+                reguleringspaadrag = reguleringspaadrag*modbus.holding_registers[MB_REG_ACTIVE];
+
+                static int16_t retning_forrige = 0;   // husker forrige retning mellom rundene
+
+                int16_t ny_retning = (reguleringspaadrag >= 0) - (reguleringspaadrag < 0);
+
+                // Fjerner -fortegn på frekvensen
+                uint32_t frekvens  = (reguleringspaadrag < 0) ? (uint32_t)(-(int64_t)reguleringspaadrag)
+                                                              : (uint32_t)reguleringspaadrag;
+                // Finn retning
+                if (ny_retning != retning_forrige) {
+                    TIM3_Sett_Fart(0);                               // stopp pulser først
+                    if (ny_retning > 0) GPIOB->ODR |=  GPIO_Pin_5;   // høy = ut
+                    else                GPIOB->ODR &= ~GPIO_Pin_5;   // lav = inn
+                    retning_forrige = ny_retning;
                 }
-                retning = direction;
-                TIM3_EndreFrekvens_reg(frequency);
+                TIM3_Sett_Fart(frekvens);
+
+
+
                 referanseMM = ReadInt32FromRegisters(&modbus, MB_REG_REFERANCE_DIST);
                 avvikMM = ReadInt32FromRegisters(&modbus, MB_REG_AVVIK);
             }
@@ -232,13 +243,15 @@ int main(void)  {
                     avvikMM = (int32_t)(referanseMM - sensorMaaling);
                     WriteUint32ToRegisters(&modbus, (uint32_t)avvikMM, MB_REG_AVVIK);
 
-                    /* Continuous dead zone: no 50000-Hz step at 10 mm when Kp=5000. */
-                    int32_t regulator_error = avvikMM;
-                    if (regulator_error > 10) regulator_error -= 10;
-                    else if (regulator_error < -10) regulator_error += 10;
-                    else regulator_error = 0;
-                    reguleringspaadrag = regulator_error == 0 ? 0 : PID_regulator(regulator_error);
-                    reguleringspaadrag = PID_regulator(regulator_error);
+                    // 10mm dødsone
+                    int32_t e = avvikMM;
+                    if (e > 10)       e -= 10;
+                    else if (e < -10) e += 10;
+                    else			  e	 = 0;
+
+                    reguleringspaadrag = (e == 0) ? 0 : RyddetPIDRegulator(e);
+
+                    // reguleringspaadrag = PID_regulator(regulator_error); // KI kaller denne unødvendig??
 
                     /* Publish one complete signed command per new measurement. */
                     WriteUint32ToRegisters(&modbus, (uint32_t)reguleringspaadrag,

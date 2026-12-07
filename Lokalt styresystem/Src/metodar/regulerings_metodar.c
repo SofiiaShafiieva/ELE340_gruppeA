@@ -15,7 +15,8 @@
 #define IMAX  200
 #define IMIN  -200
 #define SAMPLINGS_FREKVENS 100
-
+#define U_MAX  250000   //Begrensing på rs-422 500kbps -> 250kHz -> 250000*1*10^(-4) = 25 cm/s
+int32_t RyddetPIDRegulator(int32_t avvik_mm);
 
 typedef struct{
 	uint16_t adc;
@@ -106,6 +107,7 @@ int32_t PID_regulator(int32_t avvikMM){
 	static int32_t sensorMaaling_foeregaaande = 0;
 
 	// P ledd
+	// KP er i HZ/mm fordi avviket i mm skal gi Hz derfor må enheten være det
 	U_P = KP_1 * avvikMM;
 
 	// I ledd
@@ -143,3 +145,51 @@ int32_t PID_regulator(int32_t avvikMM){
 
 
 }
+int32_t RyddetPIDRegulator(int32_t avvik_mm){
+	static int32_t	avvik_forrige	=	0;
+	static float 	y_filt_forrige 	= 	0.0f;
+	static float	integral		= 	0.0f;
+
+	const float 	alfa			= 0.941f;
+	const float		Ts				= 1.0f/SAMPLINGS_FREKVENS;
+
+
+	// P Hz/mm * mm = Hz
+	U_P = KP_1 * avvik_mm;
+
+	// Integralutregning
+	integral += 0.5f*(avvik_mm + avvik_forrige);
+	// Anti windup
+	if (integral > IMAX) integral = IMAX;
+	else if (integral < IMIN) integral = IMIN;
+
+	avvik_forrige = avvik_mm;
+
+	// I
+	U_I = (int32_t)(KI_1 * integral * Ts); // Ki = Kp/Ti
+
+	// Filtrert maaling
+	float y_filt = alfa * y_filt_forrige + (1.0f - alfa) * (float)sensorMaaling;
+
+
+	// D
+	U_D = (int32_t)(-KD_1 * (y_filt - y_filt_forrige) / Ts);
+
+	y_filt_forrige = y_filt;
+
+	int32_t paadrag = U_P + U_I + U_D;
+
+	// paadragsbegrensing
+	if (paadrag >  U_MAX) paadrag =  U_MAX;
+	else if (paadrag < -U_MAX) paadrag = -U_MAX;
+
+	return (int32_t)paadrag;
+}
+
+
+
+
+
+
+
+

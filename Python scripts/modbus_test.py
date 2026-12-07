@@ -3,7 +3,7 @@ import time
 
 from pymodbus.client import ModbusSerialClient  # pip install pymodbys
 
-PORT = "/dev/tty.usbserial-AI03ZLT9"
+PORT = "/dev/cu.usbserial-AM00720P"
 
 client = ModbusSerialClient(
     port=PORT, baudrate=115200, bytesize=8, parity="N", stopbits=1, timeout=1

@@ -132,8 +132,8 @@ void GPIO_oppstart(void)  {
 	gpio.GPIO_Pin  = GPIO_Pin_5;
 	gpio.GPIO_Mode = GPIO_Mode_OUT;
 	GPIO_Init(GPIOB, &gpio);
-	//GPIO_Init(GPIOB, &GPIO_InitStructure_TIM3);
-	GPIO_PinAFConfig(GPIOB, GPIO_PinSource4, GPIO_AF_2);
+	//G PIO_Init(GPIOB, &GPIO_InitStructure_TIM3);
+	// GPIO_PinAFConfig(GPIOB, GPIO_PinSource4, GPIO_AF_2);
 
 
 	// CAN pinnene

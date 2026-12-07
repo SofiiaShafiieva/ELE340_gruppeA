@@ -1,6 +1,17 @@
+import csv
+from datetime import datetime
+
 import pyqtgraph as pg
 from PyQt6.QtGui import QFont
-from PyQt6.QtWidgets import QHBoxLayout, QLabel, QPushButton, QVBoxLayout, QWidget
+from PyQt6.QtWidgets import (
+    QFileDialog,
+    QHBoxLayout,
+    QLabel,
+    QMessageBox,
+    QPushButton,
+    QVBoxLayout,
+    QWidget,
+)
 from pyqtgraph.Qt import QtCore
 
 from tools import MeasurementData
@@ -81,6 +92,13 @@ class DistancePage(QWidget):
 
         layout.addWidget(graphics)
 
+        self.btn_box = QHBoxLayout()
+        self.export_btn = QPushButton("Export data")
+        self.export_btn.clicked.connect(self.handleExport)
+        self.btn_box.addStretch()
+        self.btn_box.addWidget(self.export_btn)
+        layout.addLayout(self.btn_box)
+
         self.ModBusThread.data_received.connect(self.update_graph)
         self.ModBusThread.connection_status.connect(self.update_connectionlabel)
         self.setLayout(layout)
@@ -124,5 +142,32 @@ class DistancePage(QWidget):
             self.start_btn.setEnabled(True)
 
 
+    def handleExport(self):
+        if not self.time:
+            QMessageBox.information(self, "Eksporter", "Ingen data å eksportere ennå.")
+            return
+
+        default_name = f"regulering_{datetime.now():%Y%m%d_%H%M%S}.csv"
+        path, _ = QFileDialog.getSaveFileName(
+            self, "Eksporter data", default_name, "CSV-filer (*.csv)"
+        )
+        if not path:          # brukeren avbrøt
+            return
+        if not path.lower().endswith(".csv"):
+            path += ".csv"
+
+        try:
+            with open(path, "w", newline="", encoding="utf-8-sig") as f:
+                writer = csv.writer(f, delimiter=";")
+                writer.writerow(
+                    ["Tid (s)", "Avstand (mm)", "Referanse (mm)", "Avvik (mm)", "Paadrag (Hz)"]
+                )
+                for row in zip(
+                    self.time, self.sensor_mm, self.reference, self.avvik, self.paadrag
+                ):
+                    writer.writerow(row)
+            self.AppLogger.info(f"Eksporterte {len(self.time)} rader til {path}")
+        except OSError as e:
+            QMessageBox.critical(self, "Eksporter", f"Kunne ikke lagre filen:\n{e}")
 if __name__ == "__main__":
     print("This file is not main to be run")
