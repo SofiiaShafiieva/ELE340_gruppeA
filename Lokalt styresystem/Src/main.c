@@ -210,7 +210,8 @@ int main(void)  {
                                                               : (uint32_t)reguleringspaadrag;
                 // Finn retning
                 if (ny_retning != retning_forrige) {
-                    TIM3_Sett_Fart(0);                               // stopp pulser først
+                    TIM3_Sett_Fart(0);
+                	//TIM3_EndreFrekvens_reg(0);// stopp pulser først
                     if (ny_retning > 0) GPIOB->ODR |=  GPIO_Pin_5;   // høy = ut
                     else                GPIOB->ODR &= ~GPIO_Pin_5;   // lav = inn
                     retning_forrige = ny_retning;
