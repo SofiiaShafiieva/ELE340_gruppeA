@@ -13,7 +13,6 @@
                            I2C_ICR_OVRCF)
 
 
-
 EEPROM_Data_t settings;
 EEPROM_Data_t readback;
 
