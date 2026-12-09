@@ -88,10 +88,14 @@ int32_t RyddetPIDRegulator(int32_t avvikMM);
 
 int main(void)  {
     uint16_t a;
-
+    active=0;
     maskinvare_init();
     CAT24_Init();
     Modbus_init(&modbus,0x1,10);
+    if (modbus.holding_registers[MB_REG_MODE] == sensor_node) {
+        /* Queue Stop for the first Modbus exchange after a sensor reboot. */
+        ModbusRTU_SetActive(&modbus, 0);
+    }
     USART2_Interrupt_Init();
     USART3_Interrupt_Init();
     NVIC_SetPendingIRQ(USART2_IRQn);

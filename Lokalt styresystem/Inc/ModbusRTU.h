@@ -94,7 +94,59 @@ typedef enum{
 	write_multiple_holding_registers=16
 }ModbusFunctioun_t;
 
+// Modbus client on the sensor node
+enum {
+    MASTER_ACTIVE_POLL_MS = 50,
+    MASTER_PID_POLL_MS = 100,
+    MASTER_TELEMETRY_MS = 100,
+    MASTER_CONTROL_HEARTBEAT_MS = 50,
+    MASTER_REPLY_TIMEOUT_MS = 500,
+    MASTER_FRAME_GAP_MS = 5
+};
 
+typedef enum {
+    MASTER_OTHER_REQUEST,
+    MASTER_ACTIVE_COMMAND,
+    MASTER_PID_COMMAND,
+    MASTER_CONTROL_COMMAND
+} ModbusMasterCommand;
+
+typedef struct {
+    uint8_t waiting;
+    uint8_t expected[6];
+    ModbusMasterCommand command_sent;
+    uint32_t sent_at;
+    uint32_t finished_at;
+
+    uint8_t remote_known;
+    uint8_t need_state;
+    uint16_t remote_revision;
+    uint16_t sent_value;
+    uint16_t sent_revision;
+    uint32_t sent_command_number;
+    uint8_t state_read_checks_start;
+    uint32_t state_read_command_number;
+    uint32_t checked_start_number;
+
+    uint8_t control_known;
+    uint8_t background_after_control;
+    uint32_t confirmed_control_bits;
+    uint32_t sent_control_bits;
+    uint32_t last_control_ack_at;
+    uint32_t last_state_at;
+    uint32_t last_pid_at;
+    uint32_t last_accel_at;
+    uint32_t last_distance_at;
+    uint32_t last_error_at;
+} ModbusMasterState;
+
+typedef struct {
+    uint32_t bits;
+    uint32_t revision;
+    uint16_t origin;
+} ModbusPIDRecord;
+
+enum { PID_ORIGIN_SENSOR = 1, PID_ORIGIN_MOTOR = 2 };
 void Modbus_init(ModbusRTU_t *modbus,uint16_t slave_id,uint8_t PC_slave_id);
 uint16_t GetCRC16(uint8_t *buffer,uint8_t len);
 void ModbusRTU_Send(uint16_t *buffer, uint16_t len);
