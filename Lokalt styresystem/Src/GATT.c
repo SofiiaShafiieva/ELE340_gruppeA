@@ -26,6 +26,8 @@ const GATT_CharSpec gatt_specs[GATT_CHAR_COUNT] = {
     [GATT_MODE]   = { UUID_LE(5),  2, GATT_PROP_READ | GATT_PROP_WRITE,          0,  1, 16, 0 },
     [GATT_SENS_ACCEL]  = { UUID_LE(6), 12, GATT_PROP_READ | GATT_PROP_NOTIFY,         0,  1, 16, 0 },
 	[GATT_SENS_DISTANCE_RAW]  = { UUID_LE(7), 2, GATT_PROP_READ | GATT_PROP_NOTIFY,         0,  1, 16, 0 },
+    [GATT_SENS_DISTANCE_MM] = { UUID_LE(8), 12, GATT_PROP_READ | GATT_PROP_NOTIFY, 0, 0, 16, 0 },
+    [GATT_REFERENCE_WRITE]   = { UUID_LE(9),  8, GATT_PROP_WRITE,                   0, 1, 16, 0 },
 };
 
 GATT_CharHandles gatt_handles[GATT_CHAR_COUNT];
@@ -162,6 +164,16 @@ int16_t GATT_Table_UpdateDistanceRaw(uint16_t distance_raw){
 	    data[1] = (uint8_t)(distance_raw >> 8);
 	    return GATT_Table_Update(GATT_SENS_DISTANCE_RAW, data, sizeof(data));
 }
+int16_t GATT_Table_UpdateDistanceMM(int32_t distance_mm, int32_t reference_mm,
+                                   uint32_t applied_token)
+{
+    uint8_t data[12];
+    put_u32_le(data, (uint32_t)distance_mm);
+    put_u32_le(data + 4, (uint32_t)reference_mm);
+    put_u32_le(data + 8, applied_token);
+    return GATT_Table_Update(GATT_SENS_DISTANCE_MM, data, sizeof(data));
+}
+
 int16_t GATT_Table_UpdateMode(uint16_t mode){
 	 uint8_t data[2];
      data[0] = (uint8_t)mode;

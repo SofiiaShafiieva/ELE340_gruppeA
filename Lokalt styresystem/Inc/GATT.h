@@ -22,6 +22,8 @@ typedef enum {
     GATT_MODE,
     GATT_SENS_ACCEL,
     GATT_SENS_DISTANCE_RAW,
+    GATT_SENS_DISTANCE_MM,
+    GATT_REFERENCE_WRITE,
     GATT_CHAR_COUNT,
 } GATT_CharId;
 
@@ -54,5 +56,7 @@ int16_t GATT_Table_UpdateUptime(void);
 int16_t GATT_Table_UpdateAccelSens(int32_t x, int32_t y, int32_t z);
 int16_t GATT_Table_UpdateDistanceRaw(uint16_t distance_raw);
 int16_t GATT_Table_UpdateMode(uint16_t mode);
+int16_t GATT_Table_UpdateDistanceMM(int32_t distance_mm, int32_t reference_mm,
+                                   uint32_t applied_token);
 
 #endif /* GATT_H_ */
