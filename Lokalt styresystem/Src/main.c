@@ -261,8 +261,8 @@ int main(void)  {
 
                     // 10mm dødsone
                     int32_t e = avvikMM;
-                    if (e > 10)       e -= 10;
-                    else if (e < -10) e += 10;
+                    if (e > 15)       e -= 15;
+                    else if (e < -15) e += 15;
                     else			  e	 = 0;
 
                     reguleringspaadrag = (e == 0) ? 0 : RyddetPIDRegulator(e);
