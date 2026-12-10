@@ -26,6 +26,7 @@ void BLE_oppstart(void);
 void BLE_reset(uint8_t run);
 void BLE_start(void);
 void BLE_Init(void);
+/* Call from the main loop. */
 void BLE_poll(void);
 void BLE_echo_task(void);
 int BLE_command(const uint8_t *cmd, uint16_t length);
@@ -36,39 +37,23 @@ int BLE_send(const uint8_t *data, uint8_t length);
 int BLE_read_data(uint8_t *data, uint8_t capacity, uint8_t *length);
 /* After BLE_poll in main: 1 = request copied, 0 = none, negative = error. */
 int BLE_read_reference(int32_t *reference_mm, uint32_t *token);
-void BLE_echo_task(void);
 void BLE_control_task(void);
 
 extern volatile uint8_t ble_data[BLE_MAX_DATA];
 extern volatile uint8_t ble_data_len;
 extern volatile uint8_t ble_data_ready;
-extern volatile uint32_t ble_packets_received;
-extern volatile uint32_t ble_packets_dropped;
 extern volatile uint8_t ble_connected;
 extern volatile uint8_t ble_notify_enabled;
 extern volatile uint16_t ble_connection_handle;
 extern volatile uint16_t ble_service_handle;
 extern volatile uint16_t ble_rx_char_handle;
 extern volatile uint16_t ble_tx_char_handle;
-extern volatile uint32_t usart1_rx_irq_count;
-extern volatile uint32_t usart1_rx_error_count;
-extern volatile uint32_t usart1_rx_error_flags;
-extern volatile uint32_t usart1_rx_dropped;
-extern volatile uint16_t usart1_rx_high_water;
-extern volatile uint32_t ble_echo_calls;
-extern volatile uint32_t ble_echo_replies;
-extern volatile int ble_echo_status;
 
-extern volatile uint8_t ble_step;
+/* Startup result used by main. */
 extern volatile int ble_status;
+
+/* Last HCI reply, used by GATT to read the returned handle. */
 extern uint8_t ble_event[258];
 extern volatile uint16_t ble_event_len;
-extern volatile uint8_t ble_trace[258];
-extern volatile uint16_t ble_trace_count;
-extern volatile uint32_t ble_errors;
-extern volatile uint8_t ble_rx[256];
-extern volatile uint16_t ble_rx_count;
-extern volatile uint8_t rx_buffer[256];
-extern volatile uint16_t rx_count;
 
 #endif

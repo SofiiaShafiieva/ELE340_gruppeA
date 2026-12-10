@@ -15,7 +15,7 @@
 // General Modbus table:
 // 1 register is 16 bits
 // In defines are addresses to registers, so if, for example, you want to read uptime,
-// you need to read 2 registers beginning from address 1, MSB first
+// you need to read 2 registers beginning from address 1
 
 
 // Some standard info
@@ -98,7 +98,7 @@ typedef enum{
 enum {
     MASTER_ACTIVE_POLL_MS = 50,
     MASTER_PID_POLL_MS = 100,
-    MASTER_TELEMETRY_MS = 100,
+    MASTER_MEASUREMENT_MS = 100,
     MASTER_CONTROL_HEARTBEAT_MS = 50,
     MASTER_REPLY_TIMEOUT_MS = 500,
     MASTER_FRAME_GAP_MS = 5

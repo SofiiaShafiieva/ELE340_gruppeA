@@ -709,91 +709,113 @@ static void ModbusRTU_MasterTimeout(void)
     ModbusRTU_MasterRequireSync();
 }
 
-static uint8_t ModbusRTU_MasterSelectRequest(ModbusRTU_t *modbus,
-                                            ModbusMasterRequest *request)
+static void ModbusRTU_MasterSetRequest(ModbusMasterRequest *request,
+                                       uint8_t function, uint16_t address, uint16_t value)
 {
-    uint32_t control_bits = ModbusRTU_PIDBits(modbus, MB_REG_MOTOR_CONTROL_SIGNAL);
-    uint8_t control_due = !master.control_known || control_bits != master.confirmed_control_bits ||
-        (uint32_t)(tick - master.last_control_ack_at) >= MASTER_CONTROL_HEARTBEAT_MS;
-    uint8_t pid_due = (uint32_t)(tick - master.last_pid_at) >= MASTER_PID_POLL_MS;
-    uint8_t accel_due = (uint32_t)(tick - master.last_accel_at) >= MASTER_TELEMETRY_MS;
-    uint8_t distance_due = (uint32_t)(tick - master.last_distance_at) >= MASTER_TELEMETRY_MS;
-    uint8_t error_due = (uint32_t)(tick - master.last_error_at) >= MASTER_TELEMETRY_MS;
-    uint8_t background_due = pid_push_pending || pid_due || error_due || accel_due || distance_due;
-    uint8_t start_needs_snapshot = sensor_command_pending && active == 1 &&
-        master.checked_start_number != sensor_command_number;
+    request->function = function;
+    request->address = address;
+    request->value = value;
+}
 
-    master.command_sent = MASTER_OTHER_REQUEST;
-    // State and pending commands precede PID sync, control and telemetry.
-    if (master.need_state || !master.remote_known || start_needs_snapshot ||
-        (!sensor_command_pending && (uint32_t)(tick - master.last_state_at) >= MASTER_ACTIVE_POLL_MS)) {
-        request->function = read_holding_registers;
-        request->address = MB_REG_ACTIVE_SYNC;
-        request->value = 2;
-        master.state_read_checks_start = sensor_command_pending && active == 1;
+static void ModbusRTU_MasterCopyRegisters(const ModbusRTU_t *modbus,
+                                          ModbusMasterRequest *request,
+                                          uint16_t address, uint16_t count)
+{
+    ModbusRTU_MasterSetRequest(request, write_multiple_holding_registers, address, count);
+    memcpy(request->registers, modbus->holding_registers + address,
+           count * sizeof(request->registers[0]));
+}
+
+static uint8_t ModbusRTU_MasterSelectActive(ModbusMasterRequest *request, uint32_t now)
+{
+    uint8_t start_pending = sensor_command_pending && active == 1;
+    uint8_t new_start = start_pending &&
+        master.checked_start_number != sensor_command_number;
+    uint8_t poll_due = !sensor_command_pending &&
+        (uint32_t)(now - master.last_state_at) >= MASTER_ACTIVE_POLL_MS;
+
+    // Read the motor state before sending a new Start.
+    if (master.need_state || !master.remote_known || new_start || poll_due) {
+        ModbusRTU_MasterSetRequest(request, read_holding_registers, MB_REG_ACTIVE_SYNC, 2);
+        master.state_read_checks_start = start_pending;
         master.state_read_command_number = sensor_command_number;
-    } else if (sensor_command_pending) {
-        request->function = write_multiple_holding_registers;
-        request->address = MB_REG_ACTIVE_SYNC;
-        request->value = 2;
-        request->registers[0] = master.sent_value = active;
-        request->registers[1] = master.sent_revision = master.remote_revision;
-        master.sent_command_number = sensor_command_number;
-        master.command_sent = MASTER_ACTIVE_COMMAND;
-    } else if (pid_need_read) {
-        request->function = read_holding_registers;
-        request->address = MB_REG_PID_SYNC;
-        request->value = MB_PID_SYNC_REGISTERS;
-        master.background_after_control = 0;
-    } else if (control_due && (!master.background_after_control || !background_due)) {
-        request->function = write_multiple_holding_registers;
-        request->address = MB_REG_MOTOR_CONTROL_SIGNAL;
-        request->value = 2;
-        master.sent_control_bits = control_bits;
-        request->registers[0] = (uint16_t)(control_bits >> 16);
-        request->registers[1] = (uint16_t)control_bits;
-        master.command_sent = MASTER_CONTROL_COMMAND;
-        master.background_after_control = 1;
+        return 1;
+    }
+
+    if (!sensor_command_pending) return 0;
+
+    // Save the command and revision so we can check the reply.
+    ModbusRTU_MasterSetRequest(request, write_multiple_holding_registers, MB_REG_ACTIVE_SYNC, 2);
+    master.sent_value = active;
+    master.sent_revision = master.remote_revision;
+    master.sent_command_number = sensor_command_number;
+    request->registers[0] = master.sent_value;
+    request->registers[1] = master.sent_revision;
+    master.command_sent = MASTER_ACTIVE_COMMAND;
+    return 1;
+}
+
+static uint8_t ModbusRTU_MasterSelectBackground(ModbusRTU_t *modbus,
+                                               ModbusMasterRequest *request, uint32_t now)
+{
+    uint8_t pid_due = (uint32_t)(now - master.last_pid_at) >= MASTER_PID_POLL_MS;
+
+    // A required PID read comes first. Otherwise send local changes before polling.
+    if (pid_need_read || (!pid_push_pending && pid_due)) {
+        ModbusRTU_MasterSetRequest(request, read_holding_registers, MB_REG_PID_SYNC,
+                                  MB_PID_SYNC_REGISTERS);
     } else if (pid_push_pending) {
-        request->function = write_multiple_holding_registers;
-        request->address = MB_REG_PID_SYNC;
-        request->value = MB_PID_SYNC_REGISTERS;
-        for (uint8_t i = 0; i < MB_PID_SYNC_REGISTERS; i++)
-            request->registers[i] = modbus->holding_registers[request->address + i];
+        ModbusRTU_MasterCopyRegisters(modbus, request, MB_REG_PID_SYNC, MB_PID_SYNC_REGISTERS);
         master.command_sent = MASTER_PID_COMMAND;
-        master.background_after_control = 0;
-    } else if (pid_due) {
-        request->function = read_holding_registers;
-        request->address = MB_REG_PID_SYNC;
-        request->value = MB_PID_SYNC_REGISTERS;
-        master.background_after_control = 0;
-    } else if (error_due) {
-        uint32_t error_bits = ModbusRTU_PIDBits(modbus, MB_REG_AVVIK);
-        request->function = write_multiple_holding_registers;
-        request->address = MB_REG_AVVIK;
-        request->value = 2;
-        request->registers[0] = (uint16_t)(error_bits >> 16);
-        request->registers[1] = (uint16_t)error_bits;
+    } else if ((uint32_t)(now - master.last_error_at) >= MASTER_MEASUREMENT_MS) {
+        ModbusRTU_MasterCopyRegisters(modbus, request, MB_REG_AVVIK, 2);
         master.last_error_at = tick;
-        master.background_after_control = 0;
-    } else if (accel_due) {
-        request->function = write_multiple_holding_registers;
-        request->address = MB_REG_X_SENSOR_DATA;
-        request->value = 6;
-        for (uint8_t i = 0; i < 6; i++)
-            request->registers[i] = modbus->holding_registers[request->address + i];
+    } else if ((uint32_t)(now - master.last_accel_at) >= MASTER_MEASUREMENT_MS) {
+        ModbusRTU_MasterCopyRegisters(modbus, request, MB_REG_X_SENSOR_DATA, 6);
         master.last_accel_at = tick;
-        master.background_after_control = 0;
-    } else if (distance_due) {
-        request->function = write_single_holding_register;
-        request->address = MB_REG_DISTANCE_RAW;
-        request->value = ADC3_les_reg();
-        modbus->holding_registers[request->address] = distance_reg = request->value;
+    } else if ((uint32_t)(now - master.last_distance_at) >= MASTER_MEASUREMENT_MS) {
+        uint16_t distance = ADC3_les_reg();
+        ModbusRTU_MasterSetRequest(request, write_single_holding_register,
+                                  MB_REG_DISTANCE_RAW, distance);
+        distance_reg = distance;
+        modbus->holding_registers[MB_REG_DISTANCE_RAW] = distance;
         master.last_distance_at = tick;
-        master.background_after_control = 0;
     } else {
         return 0;
     }
+
+    master.background_after_control = 0;
+    return 1;
+}
+
+static uint8_t ModbusRTU_MasterSelectRequest(ModbusRTU_t *modbus,
+                                            ModbusMasterRequest *request)
+{
+    uint32_t now = tick;
+    master.command_sent = MASTER_OTHER_REQUEST;
+
+    if (ModbusRTU_MasterSelectActive(request, now)) return 1;
+
+    uint32_t control_bits = ReadUint32FromRegisters(modbus, MB_REG_MOTOR_CONTROL_SIGNAL);
+    uint8_t control_due = !master.control_known ||
+        control_bits != master.confirmed_control_bits ||
+        (uint32_t)(now - master.last_control_ack_at) >= MASTER_CONTROL_HEARTBEAT_MS;
+
+    // After a control write, give a waiting background request a turn.
+    if ((pid_need_read || !control_due || master.background_after_control) &&
+        ModbusRTU_MasterSelectBackground(modbus, request, now)) {
+        return 1;
+    }
+
+    if (!control_due) return 0;
+
+    ModbusRTU_MasterSetRequest(request, write_multiple_holding_registers,
+                              MB_REG_MOTOR_CONTROL_SIGNAL, 2);
+    request->registers[0] = (uint16_t)(control_bits >> 16);
+    request->registers[1] = (uint16_t)control_bits;
+    master.sent_control_bits = control_bits;
+    master.command_sent = MASTER_CONTROL_COMMAND;
+    master.background_after_control = 1;
     return 1;
 }
 

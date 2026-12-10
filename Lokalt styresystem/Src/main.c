@@ -105,7 +105,7 @@ int main(void)  {
     BLE_Init();
     //settings.Ki = 0.75f; for testing
     uint32_t last_uptime_update = tick;
-    const uint8_t ble_ready =(uint8_t)(ble_step == 12 && ble_status == BLE_OK);
+    const uint8_t ble_ready = (ble_status == BLE_OK);
 
     int32_t distance_mm = -1; /* No calibrated measurement yet. */
     uint32_t applied_reference_token = 0;
