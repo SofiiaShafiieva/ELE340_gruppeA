@@ -21,7 +21,7 @@ const GATT_CharSpec gatt_specs[GATT_CHAR_COUNT] = {
     [GATT_RX]                = { UUID_LE(2), 20, GATT_PROP_WRITE | GATT_PROP_WRITE_CMD,      0, 1, 16, 1 },
     [GATT_TX]                = { UUID_LE(3), 20, GATT_PROP_READ  | GATT_PROP_NOTIFY,         0, 1, 16, 1 },
     [GATT_UPTIME]            = { UUID_LE(4),  4, GATT_PROP_READ,                             0, 0, 16, 0 },
-    [GATT_MODE]              = { UUID_LE(5),  2, GATT_PROP_READ  | GATT_PROP_WRITE,          0, 1, 16, 0 },
+    [GATT_ACTIVE]              = { UUID_LE(5),  2, GATT_PROP_READ  | GATT_PROP_WRITE,          0, 1, 16, 0 },
     [GATT_SENS_ACCEL]        = { UUID_LE(6), 12, GATT_PROP_READ  | GATT_PROP_NOTIFY,         0, 1, 16, 0 },
     [GATT_SENS_DISTANCE_RAW] = { UUID_LE(7),  2, GATT_PROP_READ  | GATT_PROP_NOTIFY,         0, 1, 16, 0 },
     [GATT_SENS_DISTANCE_MM]  = { UUID_LE(8), 12, GATT_PROP_READ  | GATT_PROP_NOTIFY,         0, 0, 16, 0 },
@@ -178,5 +178,5 @@ int16_t GATT_Table_UpdateMode(uint16_t mode)
 {
     uint8_t data[2];
     put_le16(data, mode);
-    return GATT_Table_Update(GATT_MODE, data, sizeof(data));
+    return GATT_Table_Update(GATT_ACTIVE, data, sizeof(data));
 }

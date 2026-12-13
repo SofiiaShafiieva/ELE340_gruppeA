@@ -19,7 +19,7 @@ typedef enum {
     GATT_RX,
     GATT_TX,
     GATT_UPTIME,
-    GATT_MODE,
+    GATT_ACTIVE,
     GATT_SENS_ACCEL,
     GATT_SENS_DISTANCE_RAW,
     GATT_SENS_DISTANCE_MM,
